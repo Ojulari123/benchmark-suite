@@ -1,1 +1,109 @@
-# benchmark-suite
+# JavaScript vs WebAssembly Benchmarking Suite
+
+## What it is
+
+A browser tool that runs the same CPU-intensive algorithms two ways, once in pure JavaScript and once in C++ compiled to WebAssembly, on identical seeded input, and compares them. It captures execution time as the primary metric alongside memory, responsiveness, and CPU load where the browser allows it.
+
+The research question behind it: does WebAssembly meaningfully improve computational performance over pure JavaScript in the browser?
+
+## Stack
+
+- Plain HTML/CSS and ES6 modules. No framework, so the UI layer does not interfere with the responsiveness measurement.
+- Chart.js via CDN, pinned to 4.4.7.
+- C++ compiled to WebAssembly with Emscripten.
+- Node (test suites only, not the measurement).
+
+## Repo layout
+
+```
+index.html                 UI entry point
+src/algorithms/            JavaScript implementations
+  sort.js                  quickSort, mergeSort
+  matrix.js                naive square matrix multiply
+  fibonacci.js             recursive + iterative
+  search.js                linear + binary
+src/wasm/
+  algorithms.cpp           C++ twins of the JS algorithms
+  build.sh                 Emscripten build (runs emcc in Docker)
+  algorithms.mjs           prebuilt Emscripten glue (committed)
+  algorithms.wasm          prebuilt module (committed)
+  index.js                 loader + fair-timing marshalling
+src/bench/
+  input.js                 seeded input generators
+  runner.js                measurement engine
+  stats.js                 summary statistics
+src/app/main.js            UI wiring
+tests/
+  functional.js            correctness of each algorithm
+  bench.test.js            measurement engine
+  stats.test.js            statistics
+  parity.test.js           JS vs WASM output equality
+```
+
+## Setup
+
+- Node 18 or newer for the tests.
+- Any modern browser (Chrome, Firefox, or Edge) to run the app.
+- Only needed if you want to rebuild the WASM: Docker, plus the Emscripten image (`docker pull emscripten/emsdk`).
+
+## Build the WASM (optional)
+
+The compiled `algorithms.mjs` and `algorithms.wasm` are committed, so the app runs as-is and you can skip this.
+
+To rebuild:
+
+```bash
+bash src/wasm/build.sh
+```
+
+That runs `emcc` inside the `emscripten/emsdk` Docker image and regenerates `src/wasm/algorithms.mjs` and `src/wasm/algorithms.wasm`. You do not need a local Emscripten install; Docker supplies the toolchain.
+
+## Run
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open `http://localhost:8000`.
+
+It has to be served over HTTP. Opening `index.html` directly as a `file://` URL does not work, because browsers block ES-module imports from the file protocol.
+
+## Tests
+
+```bash
+npm test
+```
+
+This runs all four suites in order: functional (73), bench (39), stats (15), and parity (85). The parity suite is the important one for this project, it proves the WASM output is identical to the JS output before any timing is trusted.
+
+## Reproduce a benchmark
+
+In the UI you pick an algorithm, an input size (small/medium/large), an iteration count, and a seed. Input generation uses a Mulberry32 seeded PRNG, so a given seed produces byte-identical input on any machine, and that same input object is fed to both the JS and the WASM version.
+
+Defaults: seed 42, 20 iterations, 3 warm-up runs discarded.
+
+Every export is a JSON record that includes the browser (`userAgent`), the seed, the tier, the iteration count, the summary statistics, and the full raw per-iteration timings. That is enough to reproduce and trace any run. To check run-to-run consistency, set Repeat runs above 1, or just re-run the same configuration and compare.
+
+Input tiers:
+
+| Family | small | medium | large |
+|--------|------:|-------:|------:|
+| sort / search | 1,000 | 10,000 | 100,000 |
+| matrix (n x n) | 64 | 128 | 256 |
+| fibonacci (n) | 20 | 30 | 35 |
+
+Matrix uses smaller tiers on purpose because its work grows with the cube of n, so element counts on the array scale would not finish.
+
+## Metrics and honest limitations
+
+- **Execution time** is the real, primary metric, taken from `performance.now()` around the algorithm only.
+- **Memory** is only exposed by Chromium browsers, through `performance.memory`. It is approximate and affected by garbage collection, so the reported heap delta can even come out negative. On Firefox it is reported as unavailable rather than estimated.
+- **CPU load** has no browser API, so it is not measured. It is reported as unavailable, not guessed.
+- **Responsiveness** is approximated as the total main-thread blocking time (the sum of the per-iteration durations) and labelled as an approximation.
+- Benchmarks run on the main thread on purpose. There are no Web Workers, because the point is to make the blocking real and measurable. Moving the work off-thread would change the responsiveness measurement.
+- Very fast cases, such as binary search on the small tier, can drop below the browser clock's resolution and read 0. That is reported as measured rather than replaced with an invented number.
+- For WASM, the array marshalling (copying data into and out of the module heap) sits outside the timed region, so only the algorithm itself is timed. See `FAIRNESS.md` for the details.
+
+## Development complexity and integration overhead
+
+One of the project objectives is to weigh performance against the cost of adding WebAssembly, so here is the honest version. The WASM side needed a C++ toolchain (Emscripten, which I run through Docker to avoid a fragile local install), manual heap marshalling across the JS/WASM boundary for every array-based algorithm, and a parity test gate before I would trust any of its numbers. The JavaScript side was quicker to write, quicker to change, and needed none of that. Against that added cost, the speedups I saw were roughly 3-4x on matrix multiply, around 2x on sorting, and comparable-to-noisy on search (binary search on small input is below the clock's resolution). Whether that trade is worth it depends on how hot the code path is; for a genuinely CPU-bound path it looks worth it, for glue code it would not be.
