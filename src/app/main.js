@@ -218,13 +218,13 @@ function renderCharts(implementations) {
 function renderTable(implementations, comparison) {
   const names = Object.keys(implementations);
   const rows = [
-    ['Mean (ms)', (r) => fmt(r.stats.mean)],
-    ['Std dev (ms)', (r) => fmt(r.stats.std)],
-    ['CV (std/mean)', (r) => fmt(r.stats.cv, 4)],
-    ['Median (ms)', (r) => fmt(r.stats.median)],
-    ['Min (ms)', (r) => fmt(r.stats.min)],
-    ['Max (ms)', (r) => fmt(r.stats.max)],
-    ['Execution time (mean, ms)', (r) => fmt(r.metrics.executionTimeMs.mean)],
+    ['Mean (ms)', (r) => cell(fmt(r.stats.mean))],
+    ['Std dev (ms)', (r) => cell(fmt(r.stats.std))],
+    ['CV (std/mean)', (r) => cell(fmt(r.stats.cv, 4))],
+    ['Median (ms)', (r) => cell(fmt(r.stats.median))],
+    ['Min (ms)', (r) => cell(fmt(r.stats.min))],
+    ['Max (ms)', (r) => cell(fmt(r.stats.max))],
+    ['Execution time (mean, ms)', (r) => cell(fmt(r.metrics.executionTimeMs.mean))],
     ['Memory', memoryCell],
     ['CPU load', () => cell('not measurable in-browser', true)],
     ['Responsiveness', responsivenessCell],
