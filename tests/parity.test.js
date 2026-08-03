@@ -1,10 +1,6 @@
-// JS-vs-WASM parity gate (Part A completion proof).
-//
-// Feeds the IDENTICAL input to the pure-JS implementation (src/algorithms/*)
-// and the WASM implementation (via src/wasm/index.js) and asserts identical
-// output for every algorithm. No timing lives here — correctness/equality only.
-// PASS/FAIL per case, non-zero exit on any mismatch. This must be green before
-// any benchmark timing is trusted.
+// JS-vs-WASM parity test
+// Feeds the identical input to the JS and WASM implementations and asserts identical output for every algorithm. 
+// PASS/FAIL per case, non-zero exit on any mismatch
 
 import { quickSort as jsQuickSort, mergeSort as jsMergeSort } from '../src/algorithms/sort.js';
 import { multiply as jsMultiply } from '../src/algorithms/matrix.js';
@@ -26,7 +22,6 @@ function check(name, condition) {
   }
 }
 
-// Exact element-wise integer-array equality (same length, same values).
 function eqArray(a, b) {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {
@@ -35,8 +30,6 @@ function eqArray(a, b) {
   return true;
 }
 
-// Exact array-of-arrays equality for the double matrices. `===` is intentional:
-// the build forbids FMA contraction, so JS and WASM should be bit-identical.
 function eqMatrix(a, b) {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {
@@ -52,7 +45,7 @@ const wasm = await loadWasmAlgorithms();
 
 const SEEDS = [1, 2, 3, 7, 42, 123];
 
-// --- Sorting: identical input, same seeds + edge cases ---------------------
+// Sorting
 const sortEdgeCases = {
   empty: [],
   single: [42],
@@ -67,7 +60,6 @@ for (const seed of SEEDS) {
   check('quickSort sort/small seed=' + seed, eqArray(wasm.quickSort(input), jsQuickSort(input)));
   check('mergeSort sort/small seed=' + seed, eqArray(wasm.mergeSort(input), jsMergeSort(input)));
 }
-// One larger tier (10k) to exercise deeper recursion on identical input.
 {
   const input = generateInput('sort', 'medium', 99); // 10000 ints
   check('quickSort sort/medium seed=99 (10k)', eqArray(wasm.quickSort(input), jsQuickSort(input)));
@@ -78,7 +70,7 @@ for (const [label, input] of Object.entries(sortEdgeCases)) {
   check('mergeSort edge ' + label, eqArray(wasm.mergeSort(input), jsMergeSort(input)));
 }
 
-// --- Matrix multiply: identical input, seeds + hand-checked knowns ---------
+// Matrix multiplication
 for (const seed of SEEDS) {
   const { a, b } = generateInput('matrix', 'small', seed); // 64x64 doubles
   check('multiply matrix/small seed=' + seed, eqMatrix(wasm.multiply(a, b), jsMultiply(a, b)));
@@ -94,7 +86,7 @@ for (const seed of SEEDS) {
   check('multiply known 3x3', eqMatrix(wasm.multiply(m3a, m3b), jsMultiply(m3a, m3b)));
 }
 
-// --- Fibonacci: across tiers + specific n (incl. negative) -----------------
+// Fibonacci
 const fibNs = [
   generateInput('fibonacci', 'small', 1),   // 20
   generateInput('fibonacci', 'medium', 1),  // 30
@@ -106,7 +98,7 @@ for (const n of fibNs) {
   check('fibIterative n=' + n, wasm.fibIterative(n) === jsFibIterative(n));
 }
 
-// --- Search: identical input, seeds (hit AND miss) + edge cases ------------
+// Search
 for (const seed of SEEDS) {
   const { array, sorted, target } = generateInput('search', 'small', seed);
   check('linearSearch search/small seed=' + seed + ' target=' + target,
@@ -116,21 +108,20 @@ for (const seed of SEEDS) {
 }
 {
   const arr = [2, 4, 6, 8, 10];
-  for (const target of [2, 6, 10, 5, 99, -1]) { // present (first/mid/last) + absent
+  for (const target of [2, 6, 10, 5, 99, -1]) {
     check('linearSearch explicit target=' + target,
       wasm.linearSearch(arr, target) === jsLinearSearch(arr, target));
     check('binarySearch explicit target=' + target,
       wasm.binarySearch(arr, target) === jsBinarySearch(arr, target));
   }
-  // Empty and single-element arrays, present and absent.
+  // Empty and single-element arrays (present and absent)
   check('linearSearch empty', wasm.linearSearch([], 1) === jsLinearSearch([], 1));
   check('binarySearch empty', wasm.binarySearch([], 1) === jsBinarySearch([], 1));
   check('linearSearch single present', wasm.linearSearch([7], 7) === jsLinearSearch([7], 7));
   check('binarySearch single present', wasm.binarySearch([7], 7) === jsBinarySearch([7], 7));
   check('linearSearch single absent', wasm.linearSearch([7], 3) === jsLinearSearch([7], 3));
   check('binarySearch single absent', wasm.binarySearch([7], 3) === jsBinarySearch([7], 3));
-  // Duplicates: both sides return the SAME index (linear=first match; binary
-  // uses the identical mid scheme), so equality must hold exactly.
+  // Both sides return the same index cso equality must hold exactly.
   const dups = [1, 2, 2, 2, 3];
   for (const target of [2, 4]) {
     check('linearSearch dups target=' + target,

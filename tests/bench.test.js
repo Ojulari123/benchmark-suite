@@ -1,7 +1,3 @@
-// Tests for the measurement engine: input generation, statistics, and runner.
-// Plain Node script, no framework. Prints PASS/FAIL per case and exits
-// non-zero if anything fails.
-
 import { generateInput } from '../src/bench/input.js';
 import {
   mean,
@@ -44,10 +40,8 @@ function isSorted(a) {
   return true;
 }
 
-// --- Reproducibility (Part B fairness foundation) ---
-// Same (family, tier, seed) => identical input; different seed => different
-// input. Seeded families are sort/search/matrix. Fibonacci's input is a single
-// tier-fixed integer with nothing to randomise, so it is checked separately.
+// Same (family, tier, seed) => identical input; different seed => different input. 
+// Seeded families are sort/search/matrix. 
 for (const family of ['sort', 'search', 'matrix']) {
   const a = generateInput(family, 'small', 42);
   const b = generateInput(family, 'small', 42);
@@ -55,14 +49,13 @@ for (const family of ['sort', 'search', 'matrix']) {
   check('reproducible same-seed ' + family, eq(a, b));
   check('different-seed differs ' + family, !eq(a, c));
 }
-// Fibonacci: tier-only, seed-independent by design.
+// Fibonacci's input doesnt randomise, so it is checked separately.
 check('fibonacci same-seed', generateInput('fibonacci', 'small', 42) === generateInput('fibonacci', 'small', 42));
 check('fibonacci seed-independent (documented)', generateInput('fibonacci', 'small', 42) === generateInput('fibonacci', 'small', 43));
 check('fibonacci tiers small<medium<large',
   generateInput('fibonacci', 'small', 1) < generateInput('fibonacci', 'medium', 1) &&
   generateInput('fibonacci', 'medium', 1) < generateInput('fibonacci', 'large', 1));
 
-// Search target is deterministic and lands on both hit and miss across seeds.
 let sawHit = false;
 let sawMiss = false;
 for (let seed = 0; seed < 20; seed++) {
@@ -73,7 +66,7 @@ for (let seed = 0; seed < 20; seed++) {
 check('search target hits for some seeds', sawHit);
 check('search target misses for some seeds', sawMiss);
 
-// Unknown family / tier are rejected.
+// Unknowntier are r ejected.
 let threwFamily = false;
 try { generateInput('bogus', 'small', 1); } catch { threwFamily = true; }
 check('unknown family throws', threwFamily);
@@ -81,9 +74,7 @@ let threwTier = false;
 try { generateInput('sort', 'huge', 1); } catch { threwTier = true; }
 check('unknown tier throws', threwTier);
 
-// --- Statistics correctness (Part D) ---
-// Hand-checked array. mean=5; sample std (n-1) = sqrt(32/7) ~= 2.1380899;
-// median=4.5; min=2; max=9.
+// Hand-checked array
 const data = [2, 4, 4, 4, 5, 5, 7, 9];
 check('mean', mean(data) === 5);
 check('standardDeviation sample n-1', approx(standardDeviation(data), Math.sqrt(32 / 7)));
@@ -101,7 +92,7 @@ check('speedup(js,wasm) >1 means wasm faster', speedup(10, 5) === 2);
 check('percentDifference(a,b) negative when b<a', percentDifference(10, 5) === -50);
 check('percentDifference divide-by-zero is NaN', Number.isNaN(percentDifference(0, 5)));
 
-// --- Runner behaviour (Part C) ---
+
 const trivial = benchmark({ name: 'trivial', run: () => { let s = 0; for (let i = 0; i < 100; i++) s += i; return s; }, iterations: 12, warmup: 3 });
 check('raw length === iterations (warmup excluded)', trivial.raw.length === 12);
 check('iterations/warmup recorded', trivial.iterations === 12 && trivial.warmup === 3);
@@ -117,7 +108,7 @@ check('executionTimeMs is the primary metric', trivial.metrics.executionTimeMs.m
 check('meta environment is node here', trivial.meta.environment === 'node');
 check('meta timestamp is ISO', typeof trivial.meta.timestamp === 'string' && !Number.isNaN(Date.parse(trivial.meta.timestamp)));
 
-// --- Integration: engine tied to a real algorithm ---
+// Engine tied to a real algorithm
 const sortInput = generateInput('sort', 'small', 7);
 const sortRun = benchmark({ name: 'quickSort small', run: () => quickSort(sortInput), iterations: 10, warmup: 2 });
 check('integration recorded iterations', sortRun.raw.length === 10);

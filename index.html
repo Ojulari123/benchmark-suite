@@ -120,11 +120,17 @@
         <input id="seed" type="number" value="42" step="1">
         <span class="hint">same seed &rarr; same input</span>
       </div>
+      <div class="control">
+        <label for="repeat">Repeat runs</label>
+        <input id="repeat" type="number" value="1" min="1" step="1">
+        <span class="hint">&gt;1 &rarr; run-to-run CV</span>
+      </div>
     </div>
     <div class="actions">
       <button id="run-js">Run JavaScript</button>
       <button id="run-wasm">Run WebAssembly</button>
       <button id="run-both">Run Both</button>
+      <button id="run-sweep" class="secondary">Run stress sweep</button>
       <button id="export" class="secondary" disabled>Export JSON</button>
     </div>
   </fieldset>
@@ -144,6 +150,18 @@
 
   <h3>Results</h3>
   <div id="table-area"><p class="hint">Run a benchmark to see results.</p></div>
+
+  <!-- Repeatability summary (only populated when Repeat runs > 1). -->
+  <div id="repeat-area"></div>
+
+  <!-- Stress sweep: mean time vs input tier for JS and WASM. Hidden until a sweep runs. -->
+  <div id="sweep-section" style="display:none">
+    <h3>Stress sweep (scaling across tiers)</h3>
+    <div class="chart-box">
+      <div class="chart-wrap"><canvas id="sweep-chart"></canvas></div>
+    </div>
+    <div id="sweep-table-area"></div>
+  </div>
 
   <!-- Chart.js pinned via classic script so the global `Chart` exists before the module runs. -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>

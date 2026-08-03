@@ -5,7 +5,14 @@ import { linearSearch, binarySearch } from '../algorithms/search.js';
 import { makeTimedRun } from '../wasm/index.js';
 import { generateInput } from '../bench/input.js';
 import { benchmark } from '../bench/runner.js';
-import { speedup, percentDifference } from '../bench/stats.js';
+import {
+  speedup,
+  percentDifference,
+  welchTTest,
+  mean,
+  standardDeviation,
+  coefficientOfVariation,
+} from '../bench/stats.js';
 
 const js = {
   quickSort, mergeSort, multiply, fibRecursive, fibIterative, linearSearch, binarySearch,
@@ -29,23 +36,32 @@ const el = {
   tier: document.getElementById('tier'),
   iterations: document.getElementById('iterations'),
   seed: document.getElementById('seed'),
+  repeat: document.getElementById('repeat'),
   runJs: document.getElementById('run-js'),
   runWasm: document.getElementById('run-wasm'),
   runBoth: document.getElementById('run-both'),
+  runSweep: document.getElementById('run-sweep'),
   export: document.getElementById('export'),
   status: document.getElementById('status'),
   tableArea: document.getElementById('table-area'),
+  repeatArea: document.getElementById('repeat-area'),
+  sweepSection: document.getElementById('sweep-section'),
+  sweepTableArea: document.getElementById('sweep-table-area'),
   barCanvas: document.getElementById('bar-chart'),
   lineCanvas: document.getElementById('line-chart'),
+  sweepCanvas: document.getElementById('sweep-chart'),
 };
 
 let barChart = null;
 let lineChart = null;
+let sweepChart = null;
 let lastRun = null;
+let lastSweep = null;
 
 el.runJs.addEventListener('click', () => start('js'));
 el.runWasm.addEventListener('click', () => start('wasm'));
 el.runBoth.addEventListener('click', () => start('both'));
+el.runSweep.addEventListener('click', runStressSweep);
 el.export.addEventListener('click', exportJson);
 
 function responsivenessApproxMs(result) {
@@ -65,6 +81,37 @@ function setBusy(busy) {
   el.runJs.disabled = busy;
   el.runWasm.disabled = busy;
   el.runBoth.disabled = busy;
+  el.runSweep.disabled = busy;
+}
+
+// One full measurement of the chosen mode against a shared input. Returns the implementations
+// object (JS and/or WASM). Pulled out so a Repeat run can call it many times.
+async function measureOnce(mode, key, spec, input, iterations) {
+  const implementations = {};
+  if (mode === 'js' || mode === 'both') {
+    // JS: no setup needed; run calls the algorithm on the shared input (sort .slice()s internally).
+    implementations.javascript = benchmark({
+      name: spec.label + ' (JS)',
+      run: () => spec.run(js, input),
+      iterations,
+      warmup: WARMUP,
+    });
+  }
+  if (mode === 'wasm' || mode === 'both') {
+    // WASM: marshalling moves into setup (untimed); run times only the compute. Same input object.
+    const timed = await makeTimedRun(key, input);
+    implementations.webassembly = benchmark({
+      name: spec.label + ' (WASM)',
+      setup: timed.setup,
+      run: timed.run,
+      iterations,
+      warmup: WARMUP,
+    });
+  }
+  for (const r of Object.values(implementations)) {
+    r.responsivenessApproxMs = responsivenessApproxMs(r);
+  }
+  return implementations;
 }
 
 async function start(mode) {
@@ -73,41 +120,25 @@ async function start(mode) {
   const tier = el.tier.value;
   const iterations = parseInt(el.iterations.value, 10) || 20;
   const seed = parseInt(el.seed.value, 10) || 42;
+  const repeat = Math.max(1, parseInt(el.repeat.value, 10) || 1);
 
   setBusy(true);
   setStatus('Running… (the page may freeze during the measured run — this is expected)', 'running');
   await afterPaint();
 
   try {
-    // Generate the input once and feed the exact same object to both implementations. 
+    // Generate the input once and feed the exact same object to both implementations.
     // The JS algorithms copy their input internally, so reuse across iterations and across JS/WASM is safe and keeps the comparison fair.
     const input = generateInput(spec.family, tier, seed);
 
-    const implementations = {};
-    if (mode === 'js' || mode === 'both') {
-      // JS: no setup needed; run calls the algorithm on the shared input (sort .slice()s internally).
-      implementations.javascript = benchmark({
-        name: spec.label + ' (JS)',
-        run: () => spec.run(js, input),
-        iterations,
-        warmup: WARMUP,
-      });
+    // Run the whole config `repeat` times. Each repeat is a fresh benchmark (its own warm-up),
+    // so its mean is one run-to-run sample. Repeat=1 keeps the original behaviour.
+    const runs = [];
+    for (let i = 0; i < repeat; i++) {
+      runs.push(await measureOnce(mode, key, spec, input, iterations));
     }
-    if (mode === 'wasm' || mode === 'both') {
-      // WASM: marshalling moves into setup (untimed); run times only the compute. Same input object.
-      const timed = await makeTimedRun(key, input);
-      implementations.webassembly = benchmark({
-        name: spec.label + ' (WASM)',
-        setup: timed.setup,
-        run: timed.run,
-        iterations,
-        warmup: WARMUP,
-      });
-    }
-
-    for (const r of Object.values(implementations)) {
-      r.responsivenessApproxMs = responsivenessApproxMs(r);
-    }
+    // Chart/table show the last run; repeat only adds the run-to-run summary below.
+    const implementations = runs[runs.length - 1];
 
     let comparison = null;
     if (implementations.javascript && implementations.webassembly) {
@@ -116,18 +147,25 @@ async function start(mode) {
       comparison = {
         speedup: speedup(jsMean, wasmMean),
         percentDifference: percentDifference(jsMean, wasmMean),
+        // Welch's t-test on the last run's raw per-iteration times (JS vs WASM).
+        significance: welchTTest(implementations.javascript.raw, implementations.webassembly.raw),
       };
     }
 
+    // Run-to-run repeatability (Part E#6): sd/CV across each run's mean. Only meaningful for repeat>1.
+    const repeatability = repeat > 1 ? buildRepeatability(runs) : null;
+
     lastRun = {
-      config: { algorithm: key, label: spec.label, tier, iterations, warmup: WARMUP, seed },
+      config: { algorithm: key, label: spec.label, tier, iterations, warmup: WARMUP, seed, repeat },
       environment: { userAgent: navigator.userAgent, timestamp: new Date().toISOString() },
       implementations,
       comparison,
+      repeatability,
     };
 
     renderCharts(implementations);
     renderTable(implementations, comparison);
+    renderRepeatability(repeatability);
     el.export.disabled = false;
     setStatus(summarise(implementations, comparison), '');
   } catch (err) {
@@ -136,6 +174,101 @@ async function start(mode) {
   } finally {
     setBusy(false);
   }
+}
+
+// Collect each run's mean per implementation and summarise the run-to-run spread.
+function buildRepeatability(runs) {
+  const perImpl = {};
+  for (const name of Object.keys(runs[0])) {
+    const meansAcrossRuns = runs.map((r) => r[name].stats.mean);
+    perImpl[name] = {
+      perRunMeans: meansAcrossRuns,
+      meanOfMeans: mean(meansAcrossRuns),
+      sdAcrossRuns: standardDeviation(meansAcrossRuns),
+      cvAcrossRuns: coefficientOfVariation(meansAcrossRuns),
+    };
+  }
+  return { runs: runs.length, perImpl };
+}
+
+const SWEEP_TIERS = ['small', 'medium', 'large'];
+
+// Stress sweep (Part E#4): run the selected algorithm for BOTH JS and WASM across all three tiers
+// and chart mean time vs tier so scaling is visible. Note: fibRecursive at 'large' is slow (naive
+// O(φ^n) recursion) — expect a long, page-freezing run for that one.
+async function runStressSweep() {
+  const key = el.algorithm.value;
+  const spec = ALGORITHMS[key];
+  const iterations = parseInt(el.iterations.value, 10) || 20;
+  const seed = parseInt(el.seed.value, 10) || 42;
+
+  setBusy(true);
+  setStatus('Running stress sweep across small/medium/large — the page will freeze on the heavy tiers.', 'running');
+  await afterPaint();
+
+  try {
+    const tiers = [];
+    for (const tier of SWEEP_TIERS) {
+      const input = generateInput(spec.family, tier, seed);
+      const impls = await measureOnce('both', key, spec, input, iterations);
+      tiers.push({
+        tier,
+        jsMean: impls.javascript.stats.mean,
+        wasmMean: impls.webassembly.stats.mean,
+        jsRaw: impls.javascript.raw,
+        wasmRaw: impls.webassembly.raw,
+      });
+      await afterPaint(); // let the status/paint through between heavy tiers
+    }
+
+    lastSweep = {
+      config: { algorithm: key, label: spec.label, iterations, warmup: WARMUP, seed, tiers: SWEEP_TIERS },
+      environment: { userAgent: navigator.userAgent, timestamp: new Date().toISOString() },
+      tiers,
+    };
+
+    renderSweep(lastSweep);
+    el.export.disabled = false;
+    setStatus('Stress sweep done for ' + spec.label + ' across ' + SWEEP_TIERS.join(', ') + '.', '');
+  } catch (err) {
+    console.error(err);
+    setStatus('Error: ' + err.message, 'error');
+  } finally {
+    setBusy(false);
+  }
+}
+
+function renderSweep(sweep) {
+  el.sweepSection.style.display = '';
+  if (sweepChart) sweepChart.destroy();
+
+  const labels = sweep.tiers.map((t) => t.tier);
+  sweepChart = new Chart(el.sweepCanvas, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'JavaScript', data: sweep.tiers.map((t) => t.jsMean), borderColor: '#2b6cb0', backgroundColor: '#2b6cb0', tension: 0 },
+        { label: 'WebAssembly', data: sweep.tiers.map((t) => t.wasmMean), borderColor: '#dd6b20', backgroundColor: '#dd6b20', tension: 0 },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { title: { display: true, text: 'input tier' } },
+        y: { beginAtZero: true, title: { display: true, text: 'mean time (ms)' } },
+      },
+    },
+  });
+
+  let html = '<table><thead><tr><th>Tier</th><th>JS mean</th><th>WASM mean</th><th>Speedup (JS/WASM)</th></tr></thead><tbody>';
+  for (const t of sweep.tiers) {
+    html += '<tr><td>' + t.tier + '</td><td>' + fmtTime(t.jsMean) + '</td><td>' +
+      fmtTime(t.wasmMean) + '</td><td>' + fmt(speedup(t.jsMean, t.wasmMean), 3) + '×</td></tr>';
+  }
+  html += '</tbody></table>';
+  el.sweepTableArea.innerHTML = html;
 }
 
 function summarise(implementations, comparison) {
@@ -200,13 +333,14 @@ function renderCharts(implementations) {
 function renderTable(implementations, comparison) {
   const names = Object.keys(implementations);
   const rows = [
-    ['Mean (ms)', (r) => cell(fmt(r.stats.mean))],
-    ['Std dev (ms)', (r) => cell(fmt(r.stats.std))],
-    ['CV (std/mean)', (r) => cell(fmt(r.stats.cv, 4))],
-    ['Median (ms)', (r) => cell(fmt(r.stats.median))],
-    ['Min (ms)', (r) => cell(fmt(r.stats.min))],
-    ['Max (ms)', (r) => cell(fmt(r.stats.max))],
-    ['Execution time (mean, ms)', (r) => cell(fmt(r.metrics.executionTimeMs.mean))],
+    ['Mean', (r) => cell(fmtTime(r.stats.mean))],
+    ['Std dev', (r) => cell(fmtTime(r.stats.std))],
+    // Within-run CV = spread across iterations of ONE run (not run-to-run stability; see Repeat runs).
+    ['Within-run CV (std/mean)', (r) => cell(fmt(r.stats.cv, 4))],
+    ['Median', (r) => cell(fmtTime(r.stats.median))],
+    ['Min', (r) => cell(fmtTime(r.stats.min))],
+    ['Max', (r) => cell(fmtTime(r.stats.max))],
+    ['Execution time (mean)', (r) => cell(fmtTime(r.metrics.executionTimeMs.mean))],
     ['Memory', memoryCell],
     ['CPU load', () => cell('not measurable in-browser', true)],
     ['Responsiveness', responsivenessCell],
@@ -229,6 +363,7 @@ function renderTable(implementations, comparison) {
     html += '<tr><td>Speedup (JS mean / WASM mean)</td><td>' + fmt(comparison.speedup, 3) + '×</td></tr>';
     html += '<tr><td>Percent difference (WASM vs JS)</td><td>' + fmt(comparison.percentDifference, 2) + '%</td></tr>';
     html += '<tr><td>Faster implementation</td><td>' + faster + '</td></tr>';
+    html += '<tr><td>Significance (Welch)</td><td>' + significanceLine(comparison.significance) + '</td></tr>';
     html += '</tbody></table>';
   }
 
@@ -245,7 +380,33 @@ function memoryCell(r) {
 }
 
 function responsivenessCell(r) {
-  return '<td>' + fmt(r.responsivenessApproxMs, 1) + ' ms total blocking <span class="approx">(approx)</span></td>';
+  return '<td>' + fmtTime(r.responsivenessApproxMs) + ' total blocking <span class="approx">(approx)</span></td>';
+}
+
+// Honest one-liner: real numbers when the test applies, the plain note when it doesn't
+// (e.g. sub-µs binary search). Never fake numbers.
+function significanceLine(sig) {
+  if (!sig || !sig.applicable) {
+    return '<span class="muted">not applicable — ' + (sig ? sig.note : 'no comparison') + '</span>';
+  }
+  return "Welch's t = " + fmt(sig.t, 3) + ', df = ' + fmt(sig.df, 1) +
+    ', p ≈ ' + sig.p.toExponential(2) +
+    ' → significant at α = 0.05: ' + (sig.significant ? 'yes' : 'no') +
+    ' <span class="approx">(approximate)</span>';
+}
+
+function renderRepeatability(rep) {
+  if (!rep) { el.repeatArea.innerHTML = ''; return; }
+  let html = '<h3>Run-to-run repeatability (' + rep.runs + ' runs)</h3>';
+  html += '<table><thead><tr><th>Implementation</th><th>Mean of run means</th>' +
+    '<th>SD across runs</th><th>CV across runs</th></tr></thead><tbody>';
+  for (const name of Object.keys(rep.perImpl)) {
+    const s = rep.perImpl[name];
+    html += '<tr><td>' + IMPL_LABEL[name] + '</td><td>' + fmtTime(s.meanOfMeans) +
+      '</td><td>' + fmtTime(s.sdAcrossRuns) + '</td><td>' + fmt(s.cvAcrossRuns, 4) + '</td></tr>';
+  }
+  html += '</tbody></table>';
+  el.repeatArea.innerHTML = html;
 }
 
 function cell(text, muted) {
@@ -256,14 +417,31 @@ function fmt(x, digits = 3) {
   return Number.isFinite(x) ? x.toFixed(digits) : '—';
 }
 
+// Adaptive time formatting so the fastest algorithms don't collapse to "0.000 ms":
+// >=1ms -> ms with 3dp, 1µs..1ms -> 3 significant figures in ms, sub-µs -> switch to µs.
+function fmtTime(ms) {
+  if (!Number.isFinite(ms)) return '—';
+  const abs = Math.abs(ms);
+  if (abs === 0) return '0 ms';
+  if (abs >= 1) return ms.toFixed(3) + ' ms';
+  if (abs >= 0.001) return ms.toPrecision(3) + ' ms';
+  return (ms * 1000).toPrecision(3) + ' µs';
+}
+
 function exportJson() {
-  if (!lastRun) return;
-  const blob = new Blob([JSON.stringify(lastRun, null, 2)], { type: 'application/json' });
+  if (!lastRun && !lastSweep) return;
+  // Export whatever has been produced: the last single/repeat run (with significance +
+  // repeatability inside) and/or the last stress sweep.
+  const payload = lastRun ? { ...lastRun } : {};
+  if (lastSweep) payload.stressSweep = lastSweep;
+
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  const c = lastRun.config;
+  const c = (lastRun && lastRun.config) || lastSweep.config;
+  const tierPart = lastRun ? c.tier : 'sweep';
   a.href = url;
-  a.download = 'benchmark-' + c.algorithm + '-' + c.tier + '-seed' + c.seed + '.json';
+  a.download = 'benchmark-' + c.algorithm + '-' + tierPart + '-seed' + c.seed + '.json';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

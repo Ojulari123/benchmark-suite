@@ -4,6 +4,6 @@
   "description": "JavaScript vs WebAssembly performance benchmarking suite",
   "type": "module",
   "scripts": {
-    "test": "node tests/functional.js"
+    "test": "node tests/functional.js && node tests/bench.test.js && node tests/stats.test.js && node tests/parity.test.js"
   }
 }

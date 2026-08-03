@@ -1,0 +1,64 @@
+// Welch's t-test tests. Hand-checkable cases + degenerate guards.
+import { welchTTest } from '../src/bench/stats.js';
+
+let passed = 0;
+let failed = 0;
+
+function check(name, condition) {
+  if (condition) {
+    console.log('PASS  ' + name);
+    passed++;
+  } else {
+    console.log('FAIL  ' + name);
+    failed++;
+  }
+}
+
+function approx(a, b, eps = 1e-6) {
+  return Math.abs(a - b) < eps;
+}
+
+// Hand-checked: A mean 25 (var 2.5), B mean 31 (var 2.5), n=5 each.
+// se^2 = 2.5/5 + 2.5/5 = 1  => t = (25-31)/1 = -6 ; df = 1 / (0.0625+0.0625) = 8.
+// Two-tailed p for |t|=6, df=8 is ~0.00033 (from standard tables) => significant.
+const A = [27, 25, 23, 26, 24];
+const B = [30, 32, 31, 29, 33];
+const diff = welchTTest(A, B);
+check('different: applicable', diff.applicable === true);
+check('different: t === -6', approx(diff.t, -6));
+check('different: df === 8', approx(diff.df, 8));
+check('different: p ~ 0.00033', diff.p > 0.0002 && diff.p < 0.0005);
+check('different: significant true', diff.significant === true);
+
+// Hand-checked: same means (25 vs 25), same variance => t = 0, p = 1, not significant.
+const C = [26, 25, 24, 27, 23];
+const same = welchTTest(A, C);
+check('same-mean: applicable', same.applicable === true);
+check('same-mean: t === 0', approx(same.t, 0));
+check('same-mean: p === 1', approx(same.p, 1));
+check('same-mean: significant false', same.significant === false);
+
+// Near-identical (tiny difference): should not reach significance.
+const D = [10, 10.1, 9.9, 10.05, 9.95];
+const E = [10.02, 9.98, 10.03, 9.97, 10.0];
+const near = welchTTest(D, E);
+check('near-identical: applicable', near.applicable === true);
+check('near-identical: significant false', near.significant === false);
+
+// Degenerate: sample of size < 2.
+const tiny = welchTTest([5], [1, 2, 3]);
+check('n<2: not applicable', tiny.applicable === false && typeof tiny.note === 'string');
+
+// Degenerate: zero variance in both samples (division by zero avoided).
+const flat = welchTTest([5, 5, 5], [5, 5, 5]);
+check('zero-variance both: not applicable', flat.applicable === false);
+
+// Degenerate: both means below timer resolution (~sub-µs binary-search case).
+const subUs = welchTTest([0.0001, 0.0002, 0.00015], [0.0002, 0.0001, 0.00012]);
+check('sub-resolution means: not applicable', subUs.applicable === false);
+
+// p is a real probability in [0, 1].
+check('different: p in [0,1]', diff.p >= 0 && diff.p <= 1);
+
+console.log('\n' + passed + ' passed, ' + failed + ' failed');
+if (failed > 0) process.exit(1);
