@@ -80,6 +80,11 @@ const m3b0 = m3b.map(r => r.slice());
 check('matrix 3x3 known product',
   eq(multiply(m3a, m3b), [[30, 24, 18], [84, 69, 54], [138, 114, 90]]));
 check('matrix inputs not mutated', eq(m3a, m3a0) && eq(m3b, m3b0));
+// Optional out param: writing into a pre-allocated buffer must equal a fresh allocation.
+const outBuf = m3a.map(() => new Array(3));
+const outRes = multiply(m3a, m3b, outBuf);
+check('matrix out-param equals fresh alloc', eq(outRes, multiply(m3a, m3b)));
+check('matrix out-param reuses provided buffer', outRes === outBuf);
 
 // Fibonacci
 const fibKnown = [[0, 0], [1, 1], [10, 55], [20, 6765]];

@@ -12,12 +12,8 @@ The whole comparison only means something if the two sides are treated identical
 
 - [x] **Warm-up discarded on both sides.** The runner runs the closure a few times before recording and throws those results away (`src/bench/runner.js`, default 3 warm-up runs), for JS and WASM alike, so both reach steady state before timing.
 
-- [x] **Timing covers only the algorithm.** WASM heap marshalling (`malloc` plus copying read-only inputs in and results out) is done once in an untimed `setup` step; the timed `run` calls only the compute export (`makeTimedRun` in `src/wasm/index.js`). For sort, the timed region deliberately includes one copy of the input into the pre-allocated buffer, to mirror the `.slice()` the JS quickSort/mergeSort does internally before sorting. So both time "one input copy plus the sort".
+- [x] **Timing covers only the algorithm.** WASM heap marshalling (`malloc` plus copying read-only inputs in and results out) is done once in an untimed `setup` step; the timed `run` calls only the compute export (`makeTimedRun` in `src/wasm/index.js`). For sort, the timed region deliberately includes one copy of the input into the pre-allocated buffer, to mirror the `.slice()` the JS quickSort/mergeSort does internally before sorting. So both time "one input copy plus the sort". Matrix is symmetric the same way: both sides pre-allocate the n×n output buffer in `setup` (the JS side via `multiply(a, b, out)` and a setup that allocates it once — `src/app/main.js`), so neither times the result allocation.
 
 - [x] **Outputs proven identical before any timing is trusted.** `tests/parity.test.js` checks that JS and WASM produce the same output across all algorithms and tiers, and it passes 85/85. If parity failed, the timing numbers would be meaningless.
 
 - [x] **Same environment.** Both implementations run in the same browser session, same page, same main thread, back to back, so engine and machine state are shared.
-
-## Residual asymmetry (stated honestly)
-
-There is one difference I could not fully remove. In JS matrix multiply (`src/algorithms/matrix.js`), the result array is allocated inside the timed call, because that is how idiomatic JS works. On the WASM side, the output buffer is pre-allocated once in `setup` and reused, so its allocation is not timed. This gives the JS side a small handicap on matrix. It is real, but small relative to the O(n^3) multiply-add work that dominates the timing, and I would rather leave it visible than hide it. Everything else in the comparison is symmetric.

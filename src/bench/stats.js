@@ -72,8 +72,8 @@ const TIMER_RESOLUTION_MS = 0.005;
 
 // Welch's two-sample t-test (unequal variances). Tells us whether the JS-vs-WASM mean-time
 // gap is bigger than run-to-run noise. Assumes each sample is roughly normal and independent
-// (a simplification we state in the writeup). p is APPROXIMATE: it comes from a numerical
-// incomplete-beta routine, not an exact table, and we take no external stats library.
+// (a simplification we state in the writeup). p is the exact two-tailed Student-t p-value from
+// the t-distribution CDF (regularised incomplete beta); no external stats library.
 export function welchTTest(a, b) {
   const n1 = a.length;
   const n2 = b.length;
@@ -98,20 +98,21 @@ export function welchTTest(a, b) {
   // Welch–Satterthwaite degrees of freedom.
   const df = (se2 * se2) /
     ((v1 / n1) * (v1 / n1) / (n1 - 1) + (v2 / n2) * (v2 / n2) / (n2 - 1));
-  const p = studentTTwoTailedP(t, df);
+  const p = tTestPValue(t, df);
   return {
     applicable: true,
     t,
     df,
     p,
     significant: p < 0.05,
-    note: 'p is approximate (numerical incomplete-beta; assumes ~normal samples)',
+    note: "Welch's t-test; two-tailed p from the Student-t CDF (regularised incomplete beta), assumes ~normal samples",
   };
 }
 
 // Two-tailed p-value from Student's t via the regularised incomplete beta:
-// P(|T| > |t|) = I_x(df/2, 1/2) with x = df / (df + t^2).
-function studentTTwoTailedP(t, df) {
+// P(|T| > |t|) = I_x(df/2, 1/2) with x = df / (df + t^2). Exported so it can be checked
+// against t-table values directly from (t, df), independent of any sample data.
+export function tTestPValue(t, df) {
   const x = df / (df + t * t);
   return regularizedIncompleteBeta(df / 2, 0.5, x);
 }

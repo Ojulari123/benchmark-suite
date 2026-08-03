@@ -1,11 +1,10 @@
-// Naive square matrix multiplication (triple loop, O(n^3)).
-// Values are doubles here so the C++ side can use `double` and match.
-
-export function multiply(a, b) {
+// Naive square matrix multiplication. Optional `out` lets the benchmark pre-allocate the
+// result so allocation sits outside the timed region, matching how the WASM side pre-allocates.
+export function multiply(a, b, out) {
   const n = a.length;
-  const result = [];
+  const result = out || [];
   for (let i = 0; i < n; i++) {
-    const row = new Array(n);
+    const row = out ? out[i] : new Array(n);
     for (let j = 0; j < n; j++) {
       let sum = 0;
       for (let k = 0; k < n; k++) {

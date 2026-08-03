@@ -1,5 +1,5 @@
-// Welch's t-test tests. Hand-checkable cases + degenerate guards.
-import { welchTTest } from '../src/bench/stats.js';
+// Welch's t-test tests. Hand-checkable cases + degenerate guards + t-table reference values.
+import { welchTTest, tTestPValue } from '../src/bench/stats.js';
 
 let passed = 0;
 let failed = 0;
@@ -16,6 +16,11 @@ function check(name, condition) {
 
 function approx(a, b, eps = 1e-6) {
   return Math.abs(a - b) < eps;
+}
+
+// Relative closeness, used for the t-table checks (values are only 3 sig figs).
+function relClose(a, b, rel) {
+  return Math.abs(a - b) <= rel * Math.abs(b);
 }
 
 // Hand-checked: A mean 25 (var 2.5), B mean 31 (var 2.5), n=5 each.
@@ -59,6 +64,24 @@ check('sub-resolution means: not applicable', subUs.applicable === false);
 
 // p is a real probability in [0, 1].
 check('different: p in [0,1]', diff.p >= 0 && diff.p <= 1);
+
+// Reference cases: two-tailed p computed straight from (t, df) and matched to standard
+// t-table values, independent of any sample data. Tolerance is a couple of percent because
+// printed tables round coarsely — e.g. t=4/df=8 tables show 0.0039 but the true value is
+// 0.00395 (confirmed by numerically integrating the t density), and our value matches that.
+console.log('\nSignificance reference cases (two-tailed p from t, df):');
+const refCases = [
+  { t: 2.000, df: 10, expected: 0.0734 },
+  { t: 2.228, df: 10, expected: 0.0500 },
+  { t: 3.169, df: 10, expected: 0.0100 },
+  { t: 1.000, df: 5,  expected: 0.363 },
+  { t: 4.000, df: 8,  expected: 0.00390 },
+];
+for (const c of refCases) {
+  const p = tTestPValue(c.t, c.df);
+  console.log('  t=' + c.t.toFixed(3) + ', df=' + c.df + ' → p=' + p.toPrecision(4) + ' (expected ' + c.expected + ')');
+  check('ref t=' + c.t.toFixed(3) + ' df=' + c.df + ' → p≈' + c.expected, relClose(p, c.expected, 0.02));
+}
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 if (failed > 0) process.exit(1);

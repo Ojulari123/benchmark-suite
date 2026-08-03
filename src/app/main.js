@@ -21,12 +21,21 @@ const js = {
 const ALGORITHMS = {
   quickSort:    { label: 'QuickSort',             family: 'sort',      run: (impl, input) => impl.quickSort(input) },
   mergeSort:    { label: 'MergeSort',             family: 'sort',      run: (impl, input) => impl.mergeSort(input) },
-  matrix:       { label: 'Matrix multiply',       family: 'matrix',    run: (impl, input) => impl.multiply(input.a, input.b) },
+  matrix:       { label: 'Matrix multiply',       family: 'matrix',    jsSetup: allocMatrixOut, run: (impl, input, out) => impl.multiply(input.a, input.b, out) },
   fibRecursive: { label: 'Fibonacci (recursive)', family: 'fibonacci', run: (impl, input) => impl.fibRecursive(input) },
   fibIterative: { label: 'Fibonacci (iterative)', family: 'fibonacci', run: (impl, input) => impl.fibIterative(input) },
   linearSearch: { label: 'Linear search',         family: 'search',    run: (impl, input) => impl.linearSearch(input.array, input.target) },
   binarySearch: { label: 'Binary search',         family: 'search',    run: (impl, input) => impl.binarySearch(input.sorted, input.target) },
 };
+
+// Pre-allocate the n×n result once (untimed setup) so the JS matrix timed region, like WASM,
+// times only the multiply-add compute and not the allocation.
+function allocMatrixOut(input) {
+  const n = input.a.length;
+  const out = new Array(n);
+  for (let i = 0; i < n; i++) out[i] = new Array(n);
+  return out;
+}
 
 const IMPL_LABEL = { javascript: 'JavaScript', webassembly: 'WebAssembly' };
 const WARMUP = 3;
@@ -89,10 +98,11 @@ function setBusy(busy) {
 async function measureOnce(mode, key, spec, input, iterations) {
   const implementations = {};
   if (mode === 'js' || mode === 'both') {
-    // JS: no setup needed; run calls the algorithm on the shared input (sort .slice()s internally).
+    // JS: matrix pre-allocates its output in setup (untimed) to mirror WASM; the others need no setup.
     implementations.javascript = benchmark({
       name: spec.label + ' (JS)',
-      run: () => spec.run(js, input),
+      setup: spec.jsSetup ? () => spec.jsSetup(input) : undefined,
+      run: (out) => spec.run(js, input, out),
       iterations,
       warmup: WARMUP,
     });
@@ -390,9 +400,9 @@ function significanceLine(sig) {
     return '<span class="muted">not applicable — ' + (sig ? sig.note : 'no comparison') + '</span>';
   }
   return "Welch's t = " + fmt(sig.t, 3) + ', df = ' + fmt(sig.df, 1) +
-    ', p ≈ ' + sig.p.toExponential(2) +
+    ', p = ' + sig.p.toExponential(2) +
     ' → significant at α = 0.05: ' + (sig.significant ? 'yes' : 'no') +
-    ' <span class="approx">(approximate)</span>';
+    ' <span class="approx">(Welch\'s t-test, p via the t-distribution CDF)</span>';
 }
 
 function renderRepeatability(rep) {
