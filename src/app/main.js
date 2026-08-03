@@ -185,6 +185,7 @@ function renderCharts(implementations) {
     },
     options: {
       responsive: true,
+      maintainAspectRatio: false,
       scales: { y: { beginAtZero: true, title: { display: true, text: 'ms' } } },
       plugins: { legend: { display: false } },
     },
@@ -207,6 +208,7 @@ function renderCharts(implementations) {
     },
     options: {
       responsive: true,
+      maintainAspectRatio: false,
       scales: {
         x: { title: { display: true, text: 'iteration' } },
         y: { beginAtZero: true, title: { display: true, text: 'ms' } },
