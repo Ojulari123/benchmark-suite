@@ -1,28 +1,16 @@
-// App orchestration: reads the controls, generates ONE input, runs the chosen
-// implementation(s) through the measurement engine, then renders charts + a table
-// and exposes the raw run as exportable JSON.
-//
-// The benchmark runs ON THE MAIN THREAD on purpose. We do NOT offload to a Web
-// Worker: moving the work off-thread would remove the main-thread blocking that
-// the responsiveness metric is trying to measure, which would make that number
-// dishonest. So the page is expected to freeze during a heavy run.
-
 import { quickSort, mergeSort } from '../algorithms/sort.js';
 import { multiply } from '../algorithms/matrix.js';
 import { fibRecursive, fibIterative } from '../algorithms/fibonacci.js';
 import { linearSearch, binarySearch } from '../algorithms/search.js';
-import { loadWasmAlgorithms } from '../wasm/index.js';
+import { makeTimedRun } from '../wasm/index.js';
 import { generateInput } from '../bench/input.js';
 import { benchmark } from '../bench/runner.js';
 import { speedup, percentDifference } from '../bench/stats.js';
 
-// JS side assembled to mirror the shape the WASM loader returns.
 const js = {
   quickSort, mergeSort, multiply, fibRecursive, fibIterative, linearSearch, binarySearch,
 };
 
-// One registry entry per UI option. `family` picks the generateInput input shape;
-// `run(impl, input)` performs exactly one execution against a given implementation.
 const ALGORITHMS = {
   quickSort:    { label: 'QuickSort',             family: 'sort',      run: (impl, input) => impl.quickSort(input) },
   mergeSort:    { label: 'MergeSort',             family: 'sort',      run: (impl, input) => impl.mergeSort(input) },
@@ -60,15 +48,10 @@ el.runWasm.addEventListener('click', () => start('wasm'));
 el.runBoth.addEventListener('click', () => start('both'));
 el.export.addEventListener('click', exportJson);
 
-// Total main-thread blocking time is approximated as the sum of the per-iteration
-// timings. Labelled as an approximation everywhere it is shown.
 function responsivenessApproxMs(result) {
   return result.raw.reduce((a, b) => a + b, 0);
 }
 
-// Wait until the browser has actually painted. A single rAF callback fires BEFORE
-// the paint, so its work would still block that frame; the second rAF guarantees
-// the "Running…" status is on screen before the blocking loop starts.
 function afterPaint() {
   return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 }
@@ -96,18 +79,13 @@ async function start(mode) {
   await afterPaint();
 
   try {
-    // FAIRNESS: generate the input ONCE and feed the exact same object to both
-    // implementations. The JS algorithms copy their input internally, so reuse
-    // across iterations and across JS/WASM is safe and keeps the comparison fair.
+    // Generate the input once and feed the exact same object to both implementations. 
+    // The JS algorithms copy their input internally, so reuse across iterations and across JS/WASM is safe and keeps the comparison fair.
     const input = generateInput(spec.family, tier, seed);
-
-    let wasm = null;
-    if (mode === 'wasm' || mode === 'both') {
-      wasm = await loadWasmAlgorithms();
-    }
 
     const implementations = {};
     if (mode === 'js' || mode === 'both') {
+      // JS: no setup needed; run calls the algorithm on the shared input (sort .slice()s internally).
       implementations.javascript = benchmark({
         name: spec.label + ' (JS)',
         run: () => spec.run(js, input),
@@ -116,15 +94,17 @@ async function start(mode) {
       });
     }
     if (mode === 'wasm' || mode === 'both') {
+      // WASM: marshalling moves into setup (untimed); run times only the compute. Same input object.
+      const timed = await makeTimedRun(key, input);
       implementations.webassembly = benchmark({
         name: spec.label + ' (WASM)',
-        run: () => spec.run(wasm, input),
+        setup: timed.setup,
+        run: timed.run,
         iterations,
         warmup: WARMUP,
       });
     }
 
-    // Attach the UI-layer responsiveness approximation to each result.
     for (const r of Object.values(implementations)) {
       r.responsivenessApproxMs = responsivenessApproxMs(r);
     }
@@ -256,7 +236,6 @@ function renderTable(implementations, comparison) {
 }
 
 // Show real memory delta only when the engine actually exposed it. Never a number
-// otherwise.
 function memoryCell(r) {
   const m = r.metrics.memory;
   if (m && m.available) {
@@ -277,8 +256,6 @@ function fmt(x, digits = 3) {
   return Number.isFinite(x) ? x.toFixed(digits) : '—';
 }
 
-// The machine-readable record. Carries userAgent, seed, tier and iteration count
-// so any exported run is reproducible and traceable across browsers/machines.
 function exportJson() {
   if (!lastRun) return;
   const blob = new Blob([JSON.stringify(lastRun, null, 2)], { type: 'application/json' });

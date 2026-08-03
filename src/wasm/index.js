@@ -1,15 +1,3 @@
-// Async loader for the WebAssembly algorithms.
-//
-// loadWasmAlgorithms() instantiates the Emscripten module once and returns an
-// object whose functions take the SAME inputs and return the SAME outputs as
-// the pure-JS versions in src/algorithms/* (e.g. quickSort([5,3,1]) -> [1,3,5],
-// a real JS array; multiply(a,b) -> array-of-arrays). All array<->heap copying
-// lives in the wrappers below, so callers never see WASM memory details.
-//
-// The copying is deliberately OUTSIDE the call to the exported algorithm
-// function, mirroring the JS rule that input marshalling is never inside a
-// timed region.
-
 import createModule from './algorithms.mjs';
 
 let modulePromise;
@@ -28,9 +16,87 @@ export async function loadWasmAlgorithms() {
   };
 }
 
-// Copy an int32 array to the heap, sort in place, copy the sorted values back
-// into a fresh JS array. The heap view is re-read after the call because a
-// growable heap can reallocate its backing buffer during the algorithm.
+// Fair-timing factory. Marshalling (malloc + copying read-only inputs into the heap) happens ONCE
+// in setup (untimed); run() calls only the raw WASM compute export, so the timed region matches the
+// work the JS side times. Returns { setup, run } for the given algorithm key + generated input.
+export async function makeTimedRun(algorithmKey, input) {
+  if (!modulePromise) modulePromise = createModule();
+  const mod = await modulePromise;
+
+  switch (algorithmKey) {
+    case 'linearSearch':
+      return searchTimed(mod, mod._linearSearchWasm, input.array, input.target);
+    case 'binarySearch':
+      return searchTimed(mod, mod._binarySearchWasm, input.sorted, input.target);
+    case 'quickSort':
+      return sortTimed(mod, mod._quickSortWasm, input);
+    case 'mergeSort':
+      return sortTimed(mod, mod._mergeSortWasm, input);
+    case 'matrix':
+      return matrixTimed(mod, input.a, input.b);
+    case 'fibRecursive':
+      return { setup: () => {}, run: () => mod._fibRecursiveWasm(input) };
+    case 'fibIterative':
+      return { setup: () => {}, run: () => mod._fibIterativeWasm(input) };
+    default:
+      throw new Error('unknown algorithm key: ' + algorithmKey);
+  }
+}
+
+// Read-only: copy the array into the heap once (setup), then run only calls the compute export.
+function searchTimed(mod, fn, arr, target) {
+  const n = arr.length;
+  return {
+    setup: () => {
+      const ptr = mod._malloc(Math.max(n, 1) * 4);
+      const heap = mod.HEAP32;
+      const base = ptr >> 2;
+      for (let i = 0; i < n; i++) heap[base + i] = arr[i];
+      return ptr;
+    },
+    run: (ptr) => fn(ptr, n, target),
+  };
+}
+
+// The sort timed region intentionally includes ONE copy into the pre-allocated buffer to mirror the
+// JS side's .slice() before it sorts; the malloc itself is done once in setup, so both time one copy + sort.
+function sortTimed(mod, fn, arr) {
+  const n = arr.length;
+  return {
+    setup: () => mod._malloc(Math.max(n, 1) * 4),
+    run: (ptr) => {
+      const heap = mod.HEAP32; // re-read: a growable heap may have reallocated its buffer
+      const base = ptr >> 2;
+      for (let i = 0; i < n; i++) heap[base + i] = arr[i];
+      fn(ptr, n);
+    },
+  };
+}
+
+// Read-only inputs copied once; the output buffer is also allocated once in setup so run only computes.
+function matrixTimed(mod, a, b) {
+  const n = a.length;
+  return {
+    setup: () => {
+      const bytes = n * n * 8;
+      const aPtr = mod._malloc(bytes);
+      const bPtr = mod._malloc(bytes);
+      const outPtr = mod._malloc(bytes);
+      const heap = mod.HEAPF64;
+      const aBase = aPtr >> 3;
+      const bBase = bPtr >> 3;
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          heap[aBase + i * n + j] = a[i][j];
+          heap[bBase + i * n + j] = b[i][j];
+        }
+      }
+      return { aPtr, bPtr, outPtr };
+    },
+    run: (ctx) => mod._multiplyWasm(ctx.aPtr, ctx.bPtr, ctx.outPtr, n),
+  };
+}
+
 function sortViaWasm(mod, fn, arr) {
   const n = arr.length;
   const ptr = mod._malloc(Math.max(n, 1) * 4);
@@ -57,8 +123,6 @@ function searchViaWasm(mod, fn, arr, target) {
   return result;
 }
 
-// Flatten two n x n double matrices row-major onto the heap, multiply, then
-// rebuild an array-of-arrays from the output buffer.
 function multiplyViaWasm(mod, a, b) {
   const n = a.length;
   if (n === 0) return [];
@@ -66,8 +130,6 @@ function multiplyViaWasm(mod, a, b) {
   const aPtr = mod._malloc(bytes);
   const bPtr = mod._malloc(bytes);
   const outPtr = mod._malloc(bytes);
-  // Read the heap view AFTER every malloc, so a growth-triggered realloc can't
-  // leave us writing through a stale buffer.
   const heap = mod.HEAPF64;
   const aBase = aPtr >> 3;
   const bBase = bPtr >> 3;
