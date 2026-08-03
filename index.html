@@ -3,35 +3,144 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Benchmark Suite - smoke test</title>
+  <title>JS vs WebAssembly Benchmark Suite</title>
+  <style>
+    :root { --border: #d0d0d0; --bg: #f7f7f7; --accent: #2b6cb0; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, sans-serif;
+      margin: 0;
+      padding: 1.5rem;
+      color: #1a1a1a;
+      max-width: 1100px;
+    }
+    h1 { font-size: 1.4rem; margin: 0 0 0.25rem; }
+    p.lead { margin: 0 0 1.25rem; color: #555; }
+    fieldset {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem;
+      margin: 0 0 1rem;
+    }
+    legend { font-weight: 600; padding: 0 0.4rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 1rem; }
+    .control { display: flex; flex-direction: column; gap: 0.25rem; }
+    .control label { font-size: 0.8rem; color: #444; }
+    .control select, .control input {
+      padding: 0.35rem 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 0.9rem;
+      min-width: 12rem;
+    }
+    .control input[type=number] { min-width: 6rem; }
+    .hint { font-size: 0.72rem; color: #888; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.5rem; }
+    button {
+      padding: 0.5rem 0.9rem;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    button.secondary { background: #fff; color: var(--accent); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    #status {
+      min-height: 1.4rem;
+      margin: 0.75rem 0;
+      padding: 0.5rem 0.75rem;
+      border-radius: 4px;
+      background: var(--bg);
+      font-size: 0.9rem;
+    }
+    #status.running { background: #fff3cd; }
+    #status.error { background: #f8d7da; }
+    .charts { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+    .chart-box { flex: 1 1 380px; min-width: 320px; }
+    canvas { max-width: 100%; }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 0.85rem;
+      margin-top: 0.5rem;
+    }
+    th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; }
+    th { background: var(--bg); }
+    td.muted { color: #999; font-style: italic; }
+    .approx { color: #b7791f; }
+  </style>
 </head>
 <body>
-  <h1>JS vs WASM Benchmark Suite</h1>
-  <p>Smoke test of the pure-JavaScript algorithms. Results are written below.</p>
-  <pre id="output">Running...</pre>
+  <h1>JavaScript vs WebAssembly Benchmark Suite</h1>
+  <p class="lead">
+    Runs the same algorithm in pure JavaScript and in C++ compiled to WebAssembly on
+    identical, seeded input, then reports the per-iteration timing distribution and
+    summary statistics. Benchmarks run on the main thread, so the page freezes during a
+    heavy run &mdash; that blocking is part of what is being measured.
+  </p>
 
-  <script type="module">
-    import { quickSort, mergeSort } from './src/algorithms/sort.js';
-    import { multiply } from './src/algorithms/matrix.js';
-    import { fibRecursive, fibIterative } from './src/algorithms/fibonacci.js';
-    import { linearSearch, binarySearch } from './src/algorithms/search.js';
+  <fieldset>
+    <legend>Configuration</legend>
+    <div class="controls">
+      <div class="control">
+        <label for="algorithm">Algorithm</label>
+        <select id="algorithm">
+          <option value="quickSort">QuickSort</option>
+          <option value="mergeSort">MergeSort</option>
+          <option value="matrix">Matrix multiply</option>
+          <option value="fibRecursive">Fibonacci (recursive)</option>
+          <option value="fibIterative">Fibonacci (iterative)</option>
+          <option value="linearSearch">Linear search</option>
+          <option value="binarySearch">Binary search</option>
+        </select>
+      </div>
+      <div class="control">
+        <label for="tier">Input size</label>
+        <select id="tier">
+          <option value="small">Small</option>
+          <option value="medium">Medium</option>
+          <option value="large">Large</option>
+        </select>
+      </div>
+      <div class="control">
+        <label for="iterations">Iterations</label>
+        <input id="iterations" type="number" value="20" min="1" step="1">
+        <span class="hint">recommended 10&ndash;30</span>
+      </div>
+      <div class="control">
+        <label for="seed">Seed</label>
+        <input id="seed" type="number" value="42" step="1">
+        <span class="hint">same seed &rarr; same input</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="run-js">Run JavaScript</button>
+      <button id="run-wasm">Run WebAssembly</button>
+      <button id="run-both">Run Both</button>
+      <button id="export" class="secondary" disabled>Export JSON</button>
+    </div>
+  </fieldset>
 
-    const lines = [];
-    lines.push('quickSort([5,3,1]) = ' + JSON.stringify(quickSort([5, 3, 1])));
-    lines.push('mergeSort([5,3,1]) = ' + JSON.stringify(mergeSort([5, 3, 1])));
+  <div id="status">Idle. Warm-up runs are discarded before timing (both engines need to reach steady state).</div>
 
-    const a = [[1, 2], [3, 4]];
-    const b = [[5, 6], [7, 8]];
-    lines.push('multiply([[1,2],[3,4]], [[5,6],[7,8]]) = ' + JSON.stringify(multiply(a, b)));
+  <div class="charts">
+    <div class="chart-box">
+      <h3>Mean execution time (ms)</h3>
+      <canvas id="bar-chart" height="220"></canvas>
+    </div>
+    <div class="chart-box">
+      <h3>Per-iteration timings (ms)</h3>
+      <canvas id="line-chart" height="220"></canvas>
+    </div>
+  </div>
 
-    lines.push('fibRecursive(10) = ' + fibRecursive(10));
-    lines.push('fibIterative(10) = ' + fibIterative(10));
+  <h3>Results</h3>
+  <div id="table-area"><p class="hint">Run a benchmark to see results.</p></div>
 
-    const sorted = [1, 3, 5, 7, 9];
-    lines.push('linearSearch([1,3,5,7,9], 7) = ' + linearSearch(sorted, 7));
-    lines.push('binarySearch([1,3,5,7,9], 7) = ' + binarySearch(sorted, 7));
-
-    document.getElementById('output').textContent = lines.join('\n');
-  </script>
+  <!-- Chart.js pinned via classic script so the global `Chart` exists before the module runs. -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script type="module" src="./src/app/main.js"></script>
 </body>
 </html>
