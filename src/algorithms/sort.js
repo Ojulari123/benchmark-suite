@@ -9,24 +9,46 @@ export function quickSort(arr) {
   return a;
 }
 
-// In-place Lomuto partition scheme on the copied array.
+// In-place Lomuto partition with median-of-three pivot. Recurse into the
+// smaller side and loop on the larger so depth stays O(log n) even on
+// sorted/reverse-sorted input. The C++/WASM mirror must use this identical
+// pivot + bounded-recursion scheme so the JS/WASM pair stays fair.
 function quickSortRange(a, low, high) {
-  if (low >= high) return;
+  while (low < high) {
+    const p = partition(a, low, high);
+    if (p - low < high - p) {
+      quickSortRange(a, low, p - 1);
+      low = p + 1;
+    } else {
+      quickSortRange(a, p + 1, high);
+      high = p - 1;
+    }
+  }
+}
+
+// Median of first/middle/last, moved to high, then Lomuto partition.
+function partition(a, low, high) {
+  const mid = low + ((high - low) >> 1);
+  if (a[mid] < a[low]) swap(a, low, mid);
+  if (a[high] < a[low]) swap(a, low, high);
+  if (a[high] < a[mid]) swap(a, mid, high);
+  swap(a, mid, high);
   const pivot = a[high];
   let i = low;
   for (let j = low; j < high; j++) {
     if (a[j] < pivot) {
-      const tmp = a[i];
-      a[i] = a[j];
-      a[j] = tmp;
+      swap(a, i, j);
       i++;
     }
   }
+  swap(a, i, high);
+  return i;
+}
+
+function swap(a, i, j) {
   const tmp = a[i];
-  a[i] = a[high];
-  a[high] = tmp;
-  quickSortRange(a, low, i - 1);
-  quickSortRange(a, i + 1, high);
+  a[i] = a[j];
+  a[j] = tmp;
 }
 
 export function mergeSort(arr) {

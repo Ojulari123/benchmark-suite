@@ -1,4 +1,6 @@
-// Fibonacci. Integer input n; results use integers (C++ side: int32_t/int64_t).
+// Fibonacci. Integer input n; results use integers (C++ side: int32_t).
+// Benchmark n stays within int32 exact range (JS doubles stay exact well
+// beyond that), so int32_t keeps both sides matched without overflow.
 // Recursive version is the deliberate stress case; iterative is the control.
 
 export function fibRecursive(n) {
