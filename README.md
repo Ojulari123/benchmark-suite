@@ -98,7 +98,7 @@ Matrix uses smaller tiers on purpose because its work grows with the cube of n, 
 
 - **Execution time** is the real, primary metric, taken from `performance.now()` around the algorithm only.
 - **Memory** is only exposed by Chromium browsers, through `performance.memory`. It is approximate and affected by garbage collection, so the reported heap delta can even come out negative. On Firefox it is reported as unavailable rather than estimated. The figure is the JS heap only — `performance.memory` does not include WebAssembly's linear memory — so it is not directly comparable between the JS and WASM sides.
-- **CPU load** has no browser API, so it is not measured. It is reported as unavailable, not guessed.
+- **CPU load** was on the test plan as an approximate figure to capture, but browsers give no per-process CPU API. The only thing I could actually compute is main-thread busy time, which is just the execution/blocking time under a different name, so presenting it as CPU load would be a misleading proxy. I chose to report CPU as unavailable on purpose — that is an accuracy decision, not a gap.
 - **Responsiveness** is approximated as the total main-thread blocking time (the sum of the per-iteration durations) and labelled as an approximation.
 - Benchmarks run on the main thread on purpose. There are no Web Workers, because the point is to make the blocking real and measurable. Moving the work off-thread would change the responsiveness measurement.
 - Very fast cases, such as binary search on the small tier, can drop below the browser clock's resolution and read 0. That is reported as measured rather than replaced with an invented number.
