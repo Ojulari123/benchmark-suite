@@ -23,7 +23,7 @@ Run these steps once per browser (Chrome, Firefox, Edge). Keep the algorithm, ti
 The three-browser runs must be done on my own machines; I fill this in after running each browser locally.
 
 | Browser | Engine       | Ran OK (Y/N) | Notes | Export file |
-|---------|--------------|--------------|-------|-------------|
-| Chrome  | V8           |              |       |             |
-| Firefox | SpiderMonkey |              |       |             |
-| Edge    | Chromium/V8  |              |       |             |
+|---------|--------------|---------------|-------|-------------|
+| Chrome  | V8           |        Y      |       |             |
+| Firefox | SpiderMonkey |        Y      |       |             |
+| Edge    | Chromium/V8  |        Y      |       |             |

@@ -1,6 +1,5 @@
-// Search algorithms over integer arrays (C++ side: int32_t).
+// Search algorithms
 // Both return the index of target, or -1 if not found.
-
 export function linearSearch(arr, target) {
   for (let i = 0; i < arr.length; i++) {
     if (arr[i] === target) return i;

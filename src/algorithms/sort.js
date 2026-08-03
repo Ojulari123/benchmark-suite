@@ -1,7 +1,4 @@
-// Sorting algorithms. Inputs are integer arrays (C++ side: int32_t) so the
-// comparison stays fair. Both functions return a new sorted ascending array
-// and never mutate the caller's input, so the same input can be reused.
-
+// Sorting algorithms
 export function quickSort(arr) {
   // Copy first so the original stays untouched between runs.
   const a = arr.slice();
@@ -9,10 +6,6 @@ export function quickSort(arr) {
   return a;
 }
 
-// In-place Lomuto partition with median-of-three pivot. Recurse into the
-// smaller side and loop on the larger so depth stays O(log n) even on
-// sorted/reverse-sorted input. The C++/WASM mirror must use this identical
-// pivot + bounded-recursion scheme so the JS/WASM pair stays fair.
 function quickSortRange(a, low, high) {
   while (low < high) {
     const p = partition(a, low, high);
@@ -26,7 +19,6 @@ function quickSortRange(a, low, high) {
   }
 }
 
-// Median of first/middle/last, moved to high, then Lomuto partition.
 function partition(a, low, high) {
   const mid = low + ((high - low) >> 1);
   if (a[mid] < a[low]) swap(a, low, mid);
