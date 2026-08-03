@@ -15,7 +15,7 @@ const isNode =
   typeof process !== 'undefined' && !!(process.versions && process.versions.node);
 const environment = isNode ? 'node' : 'browser';
 
-export function benchmark({ name, run, setup, iterations = 20, warmup = 3 }) {
+export function benchmark({ name, run, setup, teardown, iterations = 20, warmup = 3 }) {
   if (typeof run !== 'function') throw new Error('run must be a function');
   if (!perf || typeof perf.now !== 'function') {
     throw new Error('performance.now() is unavailable in this environment');
@@ -42,6 +42,9 @@ export function benchmark({ name, run, setup, iterations = 20, warmup = 3 }) {
   }
 
   const memAfter = perf.memory ? perf.memory.usedJSHeapSize : null;
+
+  // Optional one-time teardown (e.g. free WASM heap buffers from setup), untimed, after the loop.
+  if (typeof teardown === 'function') teardown(ctx);
 
   const stats = {
     mean: mean(raw),

@@ -1,6 +1,5 @@
 // Mulberry32 is a small, fast, well-known seeded PRNG that yields the exact same float sequence in [0, 1) everywhere
-// Exported so callers can seed their own draws if needed
-export function mulberry32(seed) {
+function mulberry32(seed) {
   let a = seed >>> 0;
   return function () {
     a = (a + 0x6d2b79f5) | 0;

@@ -93,6 +93,17 @@ function setBusy(busy) {
   el.runSweep.disabled = busy;
 }
 
+// Default only when the field is empty/non-numeric, so an explicit seed of 0 is respected.
+function parseSeed(v) {
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) ? n : 42;
+}
+// Iterations default when empty/NaN; an explicit 0 or negative clamps to 1, never silently 20.
+function parseIterations(v) {
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) ? Math.max(1, n) : 20;
+}
+
 // One full measurement of the chosen mode against a shared input. Returns the implementations
 // object (JS and/or WASM). Pulled out so a Repeat run can call it many times.
 async function measureOnce(mode, key, spec, input, iterations) {
@@ -114,6 +125,7 @@ async function measureOnce(mode, key, spec, input, iterations) {
       name: spec.label + ' (WASM)',
       setup: timed.setup,
       run: timed.run,
+      teardown: timed.teardown, // free the marshalling buffers once after timing
       iterations,
       warmup: WARMUP,
     });
@@ -128,8 +140,8 @@ async function start(mode) {
   const key = el.algorithm.value;
   const spec = ALGORITHMS[key];
   const tier = el.tier.value;
-  const iterations = parseInt(el.iterations.value, 10) || 20;
-  const seed = parseInt(el.seed.value, 10) || 42;
+  const iterations = parseIterations(el.iterations.value);
+  const seed = parseSeed(el.seed.value);
   const repeat = Math.max(1, parseInt(el.repeat.value, 10) || 1);
 
   setBusy(true);
@@ -209,8 +221,8 @@ const SWEEP_TIERS = ['small', 'medium', 'large'];
 async function runStressSweep() {
   const key = el.algorithm.value;
   const spec = ALGORITHMS[key];
-  const iterations = parseInt(el.iterations.value, 10) || 20;
-  const seed = parseInt(el.seed.value, 10) || 42;
+  const iterations = parseIterations(el.iterations.value);
+  const seed = parseSeed(el.seed.value);
 
   setBusy(true);
   setStatus('Running stress sweep across small/medium/large — the page will freeze on the heavy tiers.', 'running');
@@ -342,7 +354,10 @@ function renderCharts(implementations) {
 
 function renderTable(implementations, comparison) {
   const names = Object.keys(implementations);
-  const rows = [
+  const span = names.length + 1;
+  // Execution time is the first study metric; its per-iteration distribution is these six rows,
+  // so there is no separate "Execution time (mean)" row (it was just stats.mean repeated).
+  const timing = [
     ['Mean', (r) => cell(fmtTime(r.stats.mean))],
     ['Std dev', (r) => cell(fmtTime(r.stats.std))],
     // Within-run CV = spread across iterations of ONE run (not run-to-run stability; see Repeat runs).
@@ -350,7 +365,8 @@ function renderTable(implementations, comparison) {
     ['Median', (r) => cell(fmtTime(r.stats.median))],
     ['Min', (r) => cell(fmtTime(r.stats.min))],
     ['Max', (r) => cell(fmtTime(r.stats.max))],
-    ['Execution time (mean)', (r) => cell(fmtTime(r.metrics.executionTimeMs.mean))],
+  ];
+  const otherMetrics = [
     ['Memory', memoryCell],
     ['CPU load', () => cell('not measurable in-browser', true)],
     ['Responsiveness', responsivenessCell],
@@ -359,12 +375,10 @@ function renderTable(implementations, comparison) {
   let html = '<table><thead><tr><th>Metric</th>';
   for (const n of names) html += '<th>' + IMPL_LABEL[n] + '</th>';
   html += '</tr></thead><tbody>';
-
-  for (const [label, valueFn] of rows) {
-    html += '<tr><td>' + label + '</td>';
-    for (const n of names) html += valueFn(implementations[n]);
-    html += '</tr>';
-  }
+  html += section('Execution time — per-iteration distribution', span);
+  html += metricRows(timing, names, implementations);
+  html += section('Other study metrics', span);
+  html += metricRows(otherMetrics, names, implementations);
   html += '</tbody></table>';
 
   if (comparison) {
@@ -384,7 +398,8 @@ function renderTable(implementations, comparison) {
 function memoryCell(r) {
   const m = r.metrics.memory;
   if (m && m.available) {
-    return '<td>' + m.usedHeapDeltaBytes + ' bytes <span class="approx">(approx, GC-affected)</span></td>';
+    const mb = m.usedHeapDeltaBytes / 1048576; // bytes -> MB
+    return '<td>' + mb.toFixed(3) + ' MB <span class="approx">(approx, GC-affected)</span></td>';
   }
   return cell('unavailable in this browser', true);
 }
@@ -417,6 +432,20 @@ function renderRepeatability(rep) {
   }
   html += '</tbody></table>';
   el.repeatArea.innerHTML = html;
+}
+
+function section(title, span) {
+  return '<tr><th colspan="' + span + '">' + title + '</th></tr>';
+}
+
+function metricRows(rows, names, implementations) {
+  let html = '';
+  for (const [label, valueFn] of rows) {
+    html += '<tr><td>' + label + '</td>';
+    for (const n of names) html += valueFn(implementations[n]);
+    html += '</tr>';
+  }
+  return html;
 }
 
 function cell(text, muted) {

@@ -83,5 +83,15 @@ for (const c of refCases) {
   check('ref t=' + c.t.toFixed(3) + ' df=' + c.df + ' → p≈' + c.expected, relClose(p, c.expected, 0.02));
 }
 
+// Fractional df: production always uses Welch–Satterthwaite (fractional) df, but the cases above
+// are all integer. For fixed t>0 the two-tailed p is strictly decreasing in df, so p at df=10.5
+// must lie strictly between p at df=11 and p at df=10 — a bracketing check needing no reference value.
+const pDf10 = tTestPValue(2.0, 10);
+const pDf11 = tTestPValue(2.0, 11);
+const pDf105 = tTestPValue(2.0, 10.5);
+console.log('\nFractional df bracket: p(df=11)=' + pDf11.toPrecision(4) +
+  ' < p(df=10.5)=' + pDf105.toPrecision(4) + ' < p(df=10)=' + pDf10.toPrecision(4));
+check('fractional df=10.5 p strictly between df=11 and df=10', pDf11 < pDf105 && pDf105 < pDf10);
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 if (failed > 0) process.exit(1);

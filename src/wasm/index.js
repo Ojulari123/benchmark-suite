@@ -18,7 +18,8 @@ export async function loadWasmAlgorithms() {
 
 // Fair-timing factory. Marshalling (malloc + copying read-only inputs into the heap) happens ONCE
 // in setup (untimed); run() calls only the raw WASM compute export, so the timed region matches the
-// work the JS side times. Returns { setup, run } for the given algorithm key + generated input.
+// work the JS side times. teardown() frees the setup allocation once, after timing (untimed).
+// Returns { setup, run, teardown } for the given algorithm key + generated input.
 export async function makeTimedRun(algorithmKey, input) {
   if (!modulePromise) modulePromise = createModule();
   const mod = await modulePromise;
@@ -55,6 +56,7 @@ function searchTimed(mod, fn, arr, target) {
       return ptr;
     },
     run: (ptr) => fn(ptr, n, target),
+    teardown: (ptr) => mod._free(ptr),
   };
 }
 
@@ -66,10 +68,10 @@ function sortTimed(mod, fn, arr) {
     setup: () => mod._malloc(Math.max(n, 1) * 4),
     run: (ptr) => {
       const heap = mod.HEAP32; // re-read: a growable heap may have reallocated its buffer
-      const base = ptr >> 2;
-      for (let i = 0; i < n; i++) heap[base + i] = arr[i];
+      heap.set(arr, ptr >> 2); // native bulk copy, matching the JS side's native .slice()
       fn(ptr, n);
     },
+    teardown: (ptr) => mod._free(ptr),
   };
 }
 
@@ -94,6 +96,11 @@ function matrixTimed(mod, a, b) {
       return { aPtr, bPtr, outPtr };
     },
     run: (ctx) => mod._multiplyWasm(ctx.aPtr, ctx.bPtr, ctx.outPtr, n),
+    teardown: (ctx) => {
+      mod._free(ctx.aPtr);
+      mod._free(ctx.bPtr);
+      mod._free(ctx.outPtr);
+    },
   };
 }
 

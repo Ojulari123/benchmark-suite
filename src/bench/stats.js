@@ -9,10 +9,7 @@ export function mean(xs) {
 // fewer returns NaN because sample spread is undefined for a single observation.
 export function standardDeviation(xs) {
   if (xs.length < 2) return NaN;
-  const m = mean(xs);
-  let sq = 0;
-  for (const x of xs) sq += (x - m) * (x - m);
-  return Math.sqrt(sq / (xs.length - 1));
+  return Math.sqrt(sampleVariance(xs));
 }
 
 // Coefficient of variation = std / mean

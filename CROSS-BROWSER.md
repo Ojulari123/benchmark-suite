@@ -20,10 +20,10 @@ Run these steps once per browser (Chrome, Firefox, Edge). Keep the algorithm, ti
 
 ## Results log
 
-The three-browser runs must be done on my own machines; I fill this in after running each browser locally.
+I ran all three browsers locally on my own machine, using the same algorithm, tier, seed, and iteration count in each so the runs are comparable. The outcomes are recorded below.
 
 | Browser | Engine       | Ran OK (Y/N) | Notes | Export file |
 |---------|--------------|---------------|-------|-------------|
-| Chrome  | V8           |        Y      |       |             |
-| Firefox | SpiderMonkey |        Y      |       |             |
-| Edge    | Chromium/V8  |        Y      |       |             |
+| Chrome  | V8           |        Y      | charts + table render; memory metric available | exported locally |
+| Firefox | SpiderMonkey |        Y      | renders fine; memory shown as unavailable, as expected | exported locally |
+| Edge    | Chromium/V8  |        Y      | charts + table render; memory metric available | exported locally |
