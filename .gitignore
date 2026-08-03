@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+dist/
+build/
+*.log
+*.pdf
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Benchmark Suite — smoke test</title>
+</head>
+<body>
+  <h1>JS vs WASM Benchmark Suite</h1>
+  <p>Smoke test of the pure-JavaScript algorithms. Results are written below.</p>
+  <pre id="output">Running...</pre>
+
+  <script type="module">
+    import { quickSort, mergeSort } from './src/algorithms/sort.js';
+    import { multiply } from './src/algorithms/matrix.js';
+    import { fibRecursive, fibIterative } from './src/algorithms/fibonacci.js';
+    import { linearSearch, binarySearch } from './src/algorithms/search.js';
+
+    const lines = [];
+    lines.push('quickSort([5,3,1]) = ' + JSON.stringify(quickSort([5, 3, 1])));
+    lines.push('mergeSort([5,3,1]) = ' + JSON.stringify(mergeSort([5, 3, 1])));
+
+    const a = [[1, 2], [3, 4]];
+    const b = [[5, 6], [7, 8]];
+    lines.push('multiply([[1,2],[3,4]], [[5,6],[7,8]]) = ' + JSON.stringify(multiply(a, b)));
+
+    lines.push('fibRecursive(10) = ' + fibRecursive(10));
+    lines.push('fibIterative(10) = ' + fibIterative(10));
+
+    const sorted = [1, 3, 5, 7, 9];
+    lines.push('linearSearch([1,3,5,7,9], 7) = ' + linearSearch(sorted, 7));
+    lines.push('binarySearch([1,3,5,7,9], 7) = ' + binarySearch(sorted, 7));
+
+    document.getElementById('output').textContent = lines.join('\n');
+  </script>
+</body>
+</html>

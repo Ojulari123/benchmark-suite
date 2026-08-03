@@ -1,0 +1,9 @@
+{
+  "name": "benchmark-suite",
+  "version": "0.1.0",
+  "description": "JavaScript vs WebAssembly performance benchmarking suite",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/functional.js"
+  }
+}
