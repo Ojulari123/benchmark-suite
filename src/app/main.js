@@ -322,7 +322,6 @@ function renderSweepSpeedup(sweep) {
   // Tiers whose ratio is below the timer floor are left unplotted; a bar there would be noise.
   const factors = sweep.tiers.map((t) =>
     ratioReliable(t.jsMean, t.wasmMean).reliable ? speedup(t.jsMean, t.wasmMean) : null);
-  const withheld = sweep.tiers.filter((t) => !ratioReliable(t.jsMean, t.wasmMean).reliable).map((t) => t.tier);
 
   sweepSpeedupChart = new Chart(el.sweepSpeedupCanvas, {
     data: {
