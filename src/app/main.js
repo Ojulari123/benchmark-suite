@@ -53,17 +53,24 @@ const el = {
   export: document.getElementById('export'),
   status: document.getElementById('status'),
   tableArea: document.getElementById('table-area'),
+  repeatSection: document.getElementById('repeat-section'),
   repeatArea: document.getElementById('repeat-area'),
   sweepSection: document.getElementById('sweep-section'),
   sweepTableArea: document.getElementById('sweep-table-area'),
   barCanvas: document.getElementById('bar-chart'),
   lineCanvas: document.getElementById('line-chart'),
+  spreadCanvas: document.getElementById('spread-chart'),
+  repeatCanvas: document.getElementById('repeat-chart'),
   sweepCanvas: document.getElementById('sweep-chart'),
+  sweepSpeedupCanvas: document.getElementById('sweep-speedup-chart'),
 };
 
 let barChart = null;
 let lineChart = null;
+let spreadChart = null;
+let repeatChart = null;
 let sweepChart = null;
+let sweepSpeedupChart = null;
 let lastRun = null;
 let lastSweep = null;
 
@@ -72,6 +79,8 @@ el.runWasm.addEventListener('click', () => start('wasm'));
 el.runBoth.addEventListener('click', () => start('both'));
 el.runSweep.addEventListener('click', runStressSweep);
 el.export.addEventListener('click', exportJson);
+
+const COLORS = { javascript: '#2b6cb0', webassembly: '#dd6b20' };
 
 function responsivenessApproxMs(result) {
   return result.raw.reduce((a, b) => a + b, 0);
@@ -284,6 +293,8 @@ function renderSweep(sweep) {
     },
   });
 
+  renderSweepSpeedup(sweep);
+
   let html = '<table><thead><tr><th>Tier</th><th>JS mean</th><th>WASM mean</th><th>Speedup (JS/WASM)</th></tr></thead><tbody>';
   for (const t of sweep.tiers) {
     html += '<tr><td>' + t.tier + '</td><td>' + fmtTime(t.jsMean) + '</td><td>' +
@@ -291,6 +302,49 @@ function renderSweep(sweep) {
   }
   html += '</tbody></table>';
   el.sweepTableArea.innerHTML = html;
+}
+
+// The sweep table's speedup column as a chart, with a dashed parity line at 1x so it is
+// obvious at a glance at which tiers WebAssembly actually wins.
+function renderSweepSpeedup(sweep) {
+  if (sweepSpeedupChart) sweepSpeedupChart.destroy();
+  const factors = sweep.tiers.map((t) => speedup(t.jsMean, t.wasmMean));
+
+  sweepSpeedupChart = new Chart(el.sweepSpeedupCanvas, {
+    data: {
+      labels: sweep.tiers.map((t) => t.tier),
+      datasets: [
+        {
+          type: 'bar',
+          label: 'speedup (JS mean / WASM mean)',
+          data: factors,
+          backgroundColor: factors.map((f) => (f >= 1 ? '#dd6b20' : '#2b6cb0')),
+        },
+        {
+          type: 'line',
+          label: 'parity (1×)',
+          data: factors.map(() => 1),
+          borderColor: '#666',
+          borderDash: [5, 5],
+          borderWidth: 1,
+          pointRadius: 0,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { title: { display: true, text: 'input tier' } },
+        y: { beginAtZero: true, title: { display: true, text: '× faster' } },
+      },
+      plugins: {
+        tooltip: {
+          callbacks: { label: (ctx) => ctx.dataset.label + ': ' + fmt(ctx.raw, 3) + '×' },
+        },
+      },
+    },
+  });
 }
 
 function summarise(implementations, comparison) {
@@ -306,7 +360,7 @@ function renderCharts(implementations) {
   if (lineChart) lineChart.destroy();
 
   const names = Object.keys(implementations);
-  const colors = { javascript: '#2b6cb0', webassembly: '#dd6b20' };
+  const colors = COLORS;
 
   barChart = new Chart(el.barCanvas, {
     type: 'bar',
@@ -325,6 +379,8 @@ function renderCharts(implementations) {
       plugins: { legend: { display: false } },
     },
   });
+
+  renderSpread(implementations);
 
   const iterCount = implementations[names[0]].raw.length;
   const labels = Array.from({ length: iterCount }, (_, i) => i + 1);
@@ -347,6 +403,49 @@ function renderCharts(implementations) {
       scales: {
         x: { title: { display: true, text: 'iteration' } },
         y: { beginAtZero: true, title: { display: true, text: 'ms' } },
+      },
+    },
+  });
+}
+
+// Turns the min / mean / median / max rows of the results table into a range chart:
+// a floating bar from min to max with the mean and median marked on it, so the spread
+// of the recorded iterations is visible rather than just tabulated.
+function renderSpread(implementations) {
+  if (spreadChart) spreadChart.destroy();
+  const names = Object.keys(implementations);
+  const stats = names.map((n) => implementations[n].stats);
+
+  spreadChart = new Chart(el.spreadCanvas, {
+    data: {
+      labels: names.map((n) => IMPL_LABEL[n]),
+      datasets: [
+        {
+          type: 'bar',
+          label: 'min → max',
+          data: stats.map((s) => [s.min, s.max]),
+          backgroundColor: names.map((n) => COLORS[n] + '55'),
+          borderColor: names.map((n) => COLORS[n]),
+          borderWidth: 1,
+          barPercentage: 0.45,
+        },
+        // Markers drawn as point-only line datasets so they sit on the category centre.
+        { type: 'line', label: 'mean', data: stats.map((s) => s.mean), showLine: false, pointRadius: 6, pointStyle: 'circle', backgroundColor: '#1a1a1a', borderColor: '#1a1a1a' },
+        { type: 'line', label: 'median', data: stats.map((s) => s.median), showLine: false, pointRadius: 6, pointStyle: 'triangle', backgroundColor: '#718096', borderColor: '#718096' },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, title: { display: true, text: 'ms' } } },
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: (ctx) => Array.isArray(ctx.raw)
+              ? 'min ' + fmtTime(ctx.raw[0]) + ', max ' + fmtTime(ctx.raw[1])
+              : ctx.dataset.label + ' ' + fmtTime(ctx.raw),
+          },
+        },
       },
     },
   });
@@ -421,9 +520,15 @@ function significanceLine(sig) {
 }
 
 function renderRepeatability(rep) {
-  if (!rep) { el.repeatArea.innerHTML = ''; return; }
-  let html = '<h3>Run-to-run repeatability (' + rep.runs + ' runs)</h3>';
-  html += '<table><thead><tr><th>Implementation</th><th>Mean of run means</th>' +
+  if (!rep) {
+    el.repeatSection.style.display = 'none';
+    el.repeatArea.innerHTML = '';
+    if (repeatChart) { repeatChart.destroy(); repeatChart = null; }
+    return;
+  }
+  el.repeatSection.style.display = '';
+  renderRepeatChart(rep);
+  let html = '<table><thead><tr><th>Implementation</th><th>Mean of run means</th>' +
     '<th>SD across runs</th><th>CV across runs</th></tr></thead><tbody>';
   for (const name of Object.keys(rep.perImpl)) {
     const s = rep.perImpl[name];
@@ -432,6 +537,47 @@ function renderRepeatability(rep) {
   }
   html += '</tbody></table>';
   el.repeatArea.innerHTML = html;
+}
+
+// Plots each repeat run's mean against the mean-of-means, so run-to-run stability
+// (the CV column in the table below) can be seen rather than just read off.
+function renderRepeatChart(rep) {
+  if (repeatChart) repeatChart.destroy();
+  const names = Object.keys(rep.perImpl);
+  const labels = Array.from({ length: rep.runs }, (_, i) => 'run ' + (i + 1));
+  const datasets = [];
+  for (const n of names) {
+    const s = rep.perImpl[n];
+    datasets.push({
+      label: IMPL_LABEL[n],
+      data: s.perRunMeans,
+      borderColor: COLORS[n],
+      backgroundColor: COLORS[n],
+      pointRadius: 4,
+      tension: 0,
+    });
+    datasets.push({
+      label: IMPL_LABEL[n] + ' mean of means',
+      data: s.perRunMeans.map(() => s.meanOfMeans),
+      borderColor: COLORS[n],
+      borderDash: [5, 5],
+      borderWidth: 1,
+      pointRadius: 0,
+      tension: 0,
+    });
+  }
+  repeatChart = new Chart(el.repeatCanvas, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { title: { display: true, text: 'repeat run' } },
+        y: { beginAtZero: true, title: { display: true, text: 'mean time (ms)' } },
+      },
+    },
+  });
 }
 
 function section(title, span) {

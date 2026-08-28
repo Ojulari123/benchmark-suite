@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>JS vs WebAssembly Benchmark Suite</title>
   <style>
-    /* Pin a light theme so the page stays legible regardless of the browser's
-       prefers-color-scheme (dark-mode UA styles would otherwise darken the bg). */
+    /* Pin a light theme so the page stays legible regardless of the browser's prefers-color-scheme */
     :root { --border: #d0d0d0; --bg: #f7f7f7; --accent: #2b6cb0; color-scheme: light; }
     * { box-sizing: border-box; }
     body {
@@ -146,19 +145,39 @@
       <h3>Per-iteration timings (ms)</h3>
       <div class="chart-wrap"><canvas id="line-chart"></canvas></div>
     </div>
+    <div class="chart-box">
+      <h3>Timing spread (ms)</h3>
+      <p class="hint">Bar spans min&ndash;max across the recorded iterations; markers are the mean and the median.</p>
+      <div class="chart-wrap"><canvas id="spread-chart"></canvas></div>
+    </div>
   </div>
 
   <h3>Results</h3>
   <div id="table-area"><p class="hint">Run a benchmark to see results.</p></div>
 
-  <!-- Repeatability summary (only populated when Repeat runs > 1). -->
-  <div id="repeat-area"></div>
+  <!-- Repeatability (only populated when Repeat runs > 1). Hidden otherwise. -->
+  <div id="repeat-section" style="display:none">
+    <h3>Run-to-run repeatability</h3>
+    <div class="chart-box">
+      <p class="hint">Each point is one complete run's mean; a flat line means the configuration reproduces.</p>
+      <div class="chart-wrap"><canvas id="repeat-chart"></canvas></div>
+    </div>
+    <div id="repeat-area"></div>
+  </div>
 
-  <!-- Stress sweep: mean time vs input tier for JS and WASM. Hidden until a sweep runs. -->
+  <!-- Stress sweep (mean time vs input tier) for JS and WASM. Hidden until a sweep runs. -->
   <div id="sweep-section" style="display:none">
     <h3>Stress sweep (scaling across tiers)</h3>
-    <div class="chart-box">
-      <div class="chart-wrap"><canvas id="sweep-chart"></canvas></div>
+    <div class="charts">
+      <div class="chart-box">
+        <h3>Mean execution time (ms)</h3>
+        <div class="chart-wrap"><canvas id="sweep-chart"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <h3>Speedup (JS mean / WASM mean)</h3>
+        <p class="hint">Above the dashed 1&times; line WebAssembly is faster; below it JavaScript is.</p>
+        <div class="chart-wrap"><canvas id="sweep-speedup-chart"></canvas></div>
+      </div>
     </div>
     <div id="sweep-table-area"></div>
   </div>

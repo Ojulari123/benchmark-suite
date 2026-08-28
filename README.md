@@ -68,6 +68,17 @@ Then open `http://localhost:8000`.
 
 It has to be served over HTTP. Opening `index.html` directly as a `file://` URL does not work, because browsers block ES-module imports from the file protocol.
 
+## What the charts show
+
+Six charts, all drawn from the same run data as the tables so nothing is presented twice with different numbers.
+
+- **Mean execution time** — the headline bar comparison for the current configuration.
+- **Per-iteration timings** — every recorded iteration, so the spread behind the mean is visible rather than averaged away.
+- **Timing spread** — the min/mean/median/max rows of the results table as a range chart: the bar spans min to max, with the mean and median marked on it.
+- **Run-to-run repeatability** — each repeat run's mean against the mean of means, so a stable configuration reads as a flat line. Only shown when Repeat runs is above 1.
+- **Stress sweep, mean time vs tier** — how each implementation scales across small/medium/large.
+- **Stress sweep, speedup vs tier** — the sweep table's speedup column, with a dashed line at 1x so it is obvious at which tiers WebAssembly actually wins.
+
 ## Tests
 
 ```bash
