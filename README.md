@@ -93,7 +93,7 @@ In the UI you pick an algorithm, an input size (small/medium/large), an iteratio
 
 Defaults: seed 42, 20 iterations, 3 warm-up runs discarded.
 
-Every export is a JSON record that includes the browser (`userAgent`), the seed, the tier, the iteration count, the summary statistics, and the full raw per-iteration timings. That is enough to reproduce and trace any run. To check run-to-run consistency, set Repeat runs above 1, or just re-run the same configuration and compare.
+Every export is a JSON record that includes the browser (`userAgent`), the seed, the tier, the iteration count, the summary statistics, and the full raw per-iteration timings. Keep the tab focused while a benchmark runs: browsers throttle timers in a background tab, so any run that spent time hidden is flagged in the status line and recorded as `environment.backgrounded: true` so it can be discarded. That is enough to reproduce and trace any run. To check run-to-run consistency, set Repeat runs above 1, or just re-run the same configuration and compare.
 
 Input tiers:
 

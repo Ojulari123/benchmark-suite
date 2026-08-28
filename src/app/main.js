@@ -86,8 +86,28 @@ function responsivenessApproxMs(result) {
   return result.raw.reduce((a, b) => a + b, 0);
 }
 
+// Two rAFs let the running state paint before we block the thread. rAF never fires in a
+// hidden tab, so a timer fallback stops a backgrounded run from stalling forever.
 function afterPaint() {
-  return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; resolve(); } };
+    requestAnimationFrame(() => requestAnimationFrame(finish));
+    setTimeout(finish, 50);
+  });
+}
+
+// Background tabs throttle timers and deprioritise the renderer, so a run that spent any
+// time hidden is flagged in the export instead of being reported as a clean measurement.
+let wentHidden = false;
+document.addEventListener('visibilitychange', () => { if (document.hidden) wentHidden = true; });
+
+function environment() {
+  return {
+    userAgent: navigator.userAgent,
+    timestamp: new Date().toISOString(),
+    backgrounded: wentHidden,
+  };
 }
 
 function setStatus(text, kind) {
@@ -153,6 +173,7 @@ async function start(mode) {
   const seed = parseSeed(el.seed.value);
   const repeat = Math.max(1, parseInt(el.repeat.value, 10) || 1);
 
+  wentHidden = document.hidden;
   setBusy(true);
   setStatus('Running… (the page may freeze during the measured run — this is expected)', 'running');
   await afterPaint();
@@ -188,7 +209,7 @@ async function start(mode) {
 
     lastRun = {
       config: { algorithm: key, label: spec.label, tier, iterations, warmup: WARMUP, seed, repeat },
-      environment: { userAgent: navigator.userAgent, timestamp: new Date().toISOString() },
+      environment: environment(),
       implementations,
       comparison,
       repeatability,
@@ -233,6 +254,7 @@ async function runStressSweep() {
   const iterations = parseIterations(el.iterations.value);
   const seed = parseSeed(el.seed.value);
 
+  wentHidden = document.hidden;
   setBusy(true);
   setStatus('Running stress sweep across small/medium/large — the page will freeze on the heavy tiers.', 'running');
   await afterPaint();
@@ -254,13 +276,14 @@ async function runStressSweep() {
 
     lastSweep = {
       config: { algorithm: key, label: spec.label, iterations, warmup: WARMUP, seed, tiers: SWEEP_TIERS },
-      environment: { userAgent: navigator.userAgent, timestamp: new Date().toISOString() },
+      environment: environment(),
       tiers,
     };
 
     renderSweep(lastSweep);
     el.export.disabled = false;
-    setStatus('Stress sweep done for ' + spec.label + ' across ' + SWEEP_TIERS.join(', ') + '.', '');
+    setStatus('Stress sweep done for ' + spec.label + ' across ' + SWEEP_TIERS.join(', ') + '.' +
+      (wentHidden ? ' Tab was backgrounded during the sweep, so these timings are throttled and should be discarded.' : ''), '');
   } catch (err) {
     console.error(err);
     setStatus('Error: ' + err.message, 'error');
@@ -352,7 +375,8 @@ function summarise(implementations, comparison) {
   if (implementations.javascript) parts.push('JS mean ' + fmt(implementations.javascript.stats.mean) + ' ms');
   if (implementations.webassembly) parts.push('WASM mean ' + fmt(implementations.webassembly.stats.mean) + ' ms');
   if (comparison) parts.push('speedup ' + fmt(comparison.speedup) + '× (WASM vs JS)');
-  return 'Done — ' + parts.join(', ') + '.';
+  const warn = wentHidden ? ' Tab was backgrounded during the run, so these timings are throttled and should be discarded.' : '';
+  return 'Done — ' + parts.join(', ') + '.' + warn;
 }
 
 function renderCharts(implementations) {
