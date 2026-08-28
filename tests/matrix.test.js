@@ -5,7 +5,7 @@ import { ALGORITHMS, js, TIER_NAMES, allocMatrixOut } from '../src/bench/algorit
 import { generateInput, TIERS } from '../src/bench/input.js';
 import { benchmark } from '../src/bench/runner.js';
 import { loadWasmAlgorithms, makeTimedRun } from '../src/wasm/index.js';
-import { welchTTest } from '../src/bench/stats.js';
+import { welchTTest, ratioReliable } from '../src/bench/stats.js';
 
 let passed = 0;
 let failed = 0;
@@ -199,6 +199,27 @@ check('t-test not applicable with zero variance both sides',
   welchTTest([1, 1, 1], [1, 1, 1]).applicable === false);
 check('t-test applicable on real spread',
   welchTTest([1, 2, 3, 4, 5], [10, 11, 12, 13, 14]).applicable === true);
+
+// ---------------------------------------------------------------------------
+// 5b. Ratio gating: a speedup against a near-floor mean is withheld, not printed.
+//     Weaker condition than the t-test's, which needs BOTH means below the floor.
+// ---------------------------------------------------------------------------
+check('ratio reliable when both means well above the floor',
+  ratioReliable(10, 5).reliable === true);
+check('ratio withheld when the WASM mean is below the floor',
+  ratioReliable(10, 0.0001).reliable === false);
+check('ratio withheld when the JS mean is below the floor',
+  ratioReliable(0.0001, 10).reliable === false);
+check('ratio withheld when both means are below the floor',
+  ratioReliable(0.001, 0.002).reliable === false);
+check('ratio withheld on non-finite means',
+  ratioReliable(NaN, 5).reliable === false && ratioReliable(5, Infinity).reliable === false);
+check('withheld ratio carries an explanatory note',
+  typeof ratioReliable(10, 0.0001).note === 'string' && ratioReliable(10, 0.0001).note.length > 20);
+// The two gates are deliberately different: one mean above the floor still permits a t-test.
+check('t-test still applicable where the ratio is withheld',
+  ratioReliable(10, 0.001).reliable === false &&
+  welchTTest([9, 10, 11, 10], [0.001, 0.002, 0.001, 0.002]).applicable === true);
 
 // ---------------------------------------------------------------------------
 // 6. Matrix output buffer reuse: the pre-allocated out matrix is what gets filled.

@@ -85,9 +85,42 @@ Six charts, all drawn from the same run data as the tables so nothing is present
 npm test
 ```
 
+Local development server (sends `no-store`, so ES module edits are picked up on reload):
+
+```bash
+node tools/serve.mjs 8124
+```
+
 This runs all five suites in order: functional (75), bench (39), stats (21), parity (85), and coverage matrix (155), for 375 assertions in total.
 
 Two of them matter most. **Parity** proves the WASM output is identical to the JS output before any timing is trusted. **Coverage matrix** (`tests/matrix.test.js`) drives every one of the seven algorithms at every one of the three tiers, both through the raw functions and through the benchmark engine, using the same algorithm registry the UI imports rather than a parallel copy. It also checks each JS result against an independent oracle (so JS and WASM cannot both be wrong the same way), covers iteration counts from 1 to 47, warm-up counts from 0 to 7, and asserts that invalid configurations throw instead of being silently coerced.
+
+## Headless sweep runner
+
+For collecting data without a browser, or when you need numbers that cannot be affected by tab throttling:
+
+```bash
+node tools/sweep.mjs --algorithm=all --iterations=20 --seed=42 --json=out.json
+```
+
+It uses the same algorithm registry, the same seeded input generator, the same benchmark engine and the same
+WebAssembly module as the app, so the only difference is the host. Node is not a substitute for the browser
+runs the study reports; it is for unthrottled reference numbers and for re-checking a configuration quickly.
+`--algorithm` takes a key (`quickSort`, `mergeSort`, `matrix`, `fibRecursive`, `fibIterative`, `linearSearch`,
+`binarySearch`) or `all`.
+
+A reference run is committed at `docs/data/node-sweep-seed42.json`.
+
+## Withheld ratios
+
+Speedup and percentage difference are ratios, so a single near-zero mean makes them meaningless. Where either
+mean falls below the ~5 µs timer floor, the app and the sweep runner print `withheld` with the reason instead
+of a number. This affects iterative Fibonacci at all tiers, binary search at all tiers, and linear search at
+the small tier. The Welch t-test has its own, weaker condition (it needs *both* means below the floor before
+declining), so you will sometimes see a valid p-value beside a withheld speedup. That combination is correct:
+the test can tell that two distributions differ while the ratio between them stays unmeasurable.
+
+For those algorithms, raise the iteration count (300 iterations, 50 warm-up runs works) or use a larger input.
 
 ## Reproduce a benchmark
 

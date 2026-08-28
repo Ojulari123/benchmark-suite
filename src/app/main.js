@@ -6,6 +6,7 @@ import {
   speedup,
   percentDifference,
   welchTTest,
+  ratioReliable,
   mean,
   standardDeviation,
   coefficientOfVariation,
@@ -174,6 +175,7 @@ async function start(mode) {
       comparison = {
         speedup: speedup(jsMean, wasmMean),
         percentDifference: percentDifference(jsMean, wasmMean),
+        ratio: ratioReliable(jsMean, wasmMean),
         // Welch's t-test on the last run's raw per-iteration times (JS vs WASM).
         significance: welchTTest(implementations.javascript.raw, implementations.webassembly.raw),
       };
@@ -294,12 +296,22 @@ function renderSweep(sweep) {
 
   renderSweepSpeedup(sweep);
 
+  const withheldTiers = sweep.tiers
+    .filter((t) => !ratioReliable(t.jsMean, t.wasmMean).reliable)
+    .map((t) => t.tier);
   let html = '<table><thead><tr><th>Tier</th><th>JS mean</th><th>WASM mean</th><th>Speedup (JS/WASM)</th></tr></thead><tbody>';
   for (const t of sweep.tiers) {
+    const ok = ratioReliable(t.jsMean, t.wasmMean).reliable;
     html += '<tr><td>' + t.tier + '</td><td>' + fmtTime(t.jsMean) + '</td><td>' +
-      fmtTime(t.wasmMean) + '</td><td>' + fmt(speedup(t.jsMean, t.wasmMean), 3) + '×</td></tr>';
+      fmtTime(t.wasmMean) + '</td><td>' +
+      (ok ? fmt(speedup(t.jsMean, t.wasmMean), 3) + '×' : '<span class="approx">withheld</span>') +
+      '</td></tr>';
   }
   html += '</tbody></table>';
+  if (withheldTiers.length) {
+    html += '<p class="hint">Speedup withheld for ' + withheldTiers.join(', ') +
+      ': at least one mean is below the ~5&micro;s timer floor there, so the ratio would be measurement overhead rather than a result. Raise the iteration count or use a larger input.</p>';
+  }
   el.sweepTableArea.innerHTML = html;
 }
 
@@ -307,7 +319,10 @@ function renderSweep(sweep) {
 // obvious at a glance at which tiers WebAssembly actually wins.
 function renderSweepSpeedup(sweep) {
   if (sweepSpeedupChart) sweepSpeedupChart.destroy();
-  const factors = sweep.tiers.map((t) => speedup(t.jsMean, t.wasmMean));
+  // Tiers whose ratio is below the timer floor are left unplotted; a bar there would be noise.
+  const factors = sweep.tiers.map((t) =>
+    ratioReliable(t.jsMean, t.wasmMean).reliable ? speedup(t.jsMean, t.wasmMean) : null);
+  const withheld = sweep.tiers.filter((t) => !ratioReliable(t.jsMean, t.wasmMean).reliable).map((t) => t.tier);
 
   sweepSpeedupChart = new Chart(el.sweepSpeedupCanvas, {
     data: {
@@ -317,7 +332,7 @@ function renderSweepSpeedup(sweep) {
           type: 'bar',
           label: 'speedup (JS mean / WASM mean)',
           data: factors,
-          backgroundColor: factors.map((f) => (f >= 1 ? '#dd6b20' : '#2b6cb0')),
+          backgroundColor: factors.map((f) => (f === null ? '#cbd5e0' : f >= 1 ? '#dd6b20' : '#2b6cb0')),
           order: 2, // higher order draws first, so the bars sit under the parity line
         },
         {
@@ -486,10 +501,16 @@ function renderTable(implementations, comparison) {
 
   if (comparison) {
     const faster = comparison.speedup >= 1 ? 'WebAssembly' : 'JavaScript';
+    // A ratio against a near-floor mean is dominated by per-iteration overhead, so it is withheld
+    // rather than printed. The t-test has its own, weaker condition and is reported separately.
+    const ratio = comparison.ratio || { reliable: true };
+    const ratioCell = (text) => ratio.reliable
+      ? '<td>' + text + '</td>'
+      : '<td><span class="approx">withheld: ' + ratio.note + '</span></td>';
     html += '<table><thead><tr><th>Comparison (WASM vs JS)</th><th>Value</th></tr></thead><tbody>';
-    html += '<tr><td>Speedup (JS mean / WASM mean)</td><td>' + fmt(comparison.speedup, 3) + '×</td></tr>';
-    html += '<tr><td>Percent difference (WASM vs JS)</td><td>' + fmt(comparison.percentDifference, 2) + '%</td></tr>';
-    html += '<tr><td>Faster implementation</td><td>' + faster + '</td></tr>';
+    html += '<tr><td>Speedup (JS mean / WASM mean)</td>' + ratioCell(fmt(comparison.speedup, 3) + '×') + '</tr>';
+    html += '<tr><td>Percent difference (WASM vs JS)</td>' + ratioCell(fmt(comparison.percentDifference, 2) + '%') + '</tr>';
+    html += '<tr><td>Faster implementation</td>' + ratioCell(faster) + '</tr>';
     html += '<tr><td>Significance (Welch)</td><td>' + significanceLine(comparison.significance) + '</td></tr>';
     html += '</tbody></table>';
   }

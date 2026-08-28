@@ -67,6 +67,22 @@ function sampleVariance(xs) {
 // Below this the mean is basically noise, so a t-test on it isn't meaningful.
 const TIMER_RESOLUTION_MS = 0.005;
 
+// A speedup or percent difference is a ratio, so it only needs ONE of the two means to be
+// noise-dominated to become meaningless (dividing by a near-zero mean inflates it without limit).
+// That is a weaker condition than the t-test's, which needs both means below the floor.
+export function ratioReliable(jsMean, wasmMean) {
+  if (!Number.isFinite(jsMean) || !Number.isFinite(wasmMean)) {
+    return { reliable: false, note: 'non-finite mean' };
+  }
+  if (jsMean < TIMER_RESOLUTION_MS || wasmMean < TIMER_RESOLUTION_MS) {
+    return {
+      reliable: false,
+      note: 'at least one mean is below the ~5µs timer floor, so the ratio is dominated by measurement overhead; raise the iteration count or use a larger input',
+    };
+  }
+  return { reliable: true };
+}
+
 // Welch's two-sample t-test (unequal variances). Tells us whether the JS-vs-WASM mean-time
 // gap is bigger than run-to-run noise. Assumes each sample is roughly normal and independent
 // (a simplification we state in the writeup). p is the exact two-tailed Student-t p-value from
