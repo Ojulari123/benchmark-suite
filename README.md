@@ -100,7 +100,7 @@ Two of them matter most. **Parity** proves the WASM output is identical to the J
 For collecting data without a browser, or when you need numbers that cannot be affected by tab throttling:
 
 ```bash
-node tools/sweep.mjs --algorithm=all --iterations=20 --seed=42 --json=out.json
+node tools/sweep.mjs --algorithm=all --iterations=20 --seed=42 --json=data/sweep.json
 ```
 
 It uses the same algorithm registry, the same seeded input generator, the same benchmark engine and the same
@@ -109,7 +109,7 @@ runs the study reports; it is for unthrottled reference numbers and for re-check
 `--algorithm` takes a key (`quickSort`, `mergeSort`, `matrix`, `fibRecursive`, `fibIterative`, `linearSearch`,
 `binarySearch`) or `all`.
 
-A reference run is committed at `docs/data/node-sweep-seed42.json`.
+A reference run is committed at `data/node-sweep-seed42.json`; see `data/README.md` for what belongs in that folder.
 
 ## Withheld ratios
 

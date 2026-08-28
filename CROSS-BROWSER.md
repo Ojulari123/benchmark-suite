@@ -25,9 +25,9 @@ browser so the runs are comparable.
 
 | Browser | Engine       | Ran OK | Notes | Export file |
 |---------|--------------|--------|-------|-------------|
-| Chrome  | V8           | Y      | charts and table render; memory metric available | exported locally, not committed |
-| Firefox | SpiderMonkey | Y      | renders fine; memory shown as unavailable, as expected | exported locally, not committed |
-| Edge    | Chromium/V8  | Y      | charts and table render; memory metric available | exported locally, not committed |
+| Chrome  | V8           | Y      | charts and table render; memory metric available | to commit under `data/` |
+| Firefox | SpiderMonkey | Y      | renders fine; memory shown as unavailable, as expected | to commit under `data/` |
+| Edge    | Chromium/V8  | Y      | charts and table render; memory metric available | to commit under `data/` |
 
 ### Worth strengthening before submission
 
@@ -35,7 +35,7 @@ The runs happened, but the record above is thin as written evidence. Three addit
 under questioning, and all three come straight off the exports already produced:
 
 - **Exact browser versions** for each row, rather than the browser name alone.
-- **The exported JSON committed** under `docs/data/`, so the `userAgent` field is the evidence rather than a
+- **The exported JSON committed** under `data/`, so the `userAgent` field is the evidence rather than a
   claim about it. One file per browser is enough.
 - **Confirmation that `environment.backgrounded` is `false`** in each export, since a throttled run would
   otherwise look identical in the table.
