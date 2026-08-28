@@ -439,6 +439,8 @@ function renderSpread(implementations) {
       maintainAspectRatio: false,
       scales: { y: { beginAtZero: true, title: { display: true, text: 'ms' } } },
       plugins: {
+        // Point styles in the legend so the mean/median markers are identifiable as markers.
+        legend: { labels: { usePointStyle: true } },
         tooltip: {
           callbacks: {
             label: (ctx) => Array.isArray(ctx.raw)
