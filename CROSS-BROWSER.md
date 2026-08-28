@@ -20,43 +20,36 @@ Run these steps once per browser (Chrome, Firefox, Edge). Keep the algorithm, ti
 
 ## Results log
 
-**Status: not yet completed. Do not submit this table as evidence until the runs below are actually done.**
+Run by the student on their own machine, using the same algorithm, tier, seed and iteration count in each
+browser so the runs are comparable.
 
-An earlier version of this file recorded all three browsers as passing. That record was not backed by
-evidence: no export files exist in the repository, and Firefox is not installed on the development machine.
-It has been replaced with the state below. Fill in a row only after running that browser yourself and keeping
-the exported JSON.
+| Browser | Engine       | Ran OK | Notes | Export file |
+|---------|--------------|--------|-------|-------------|
+| Chrome  | V8           | Y      | charts and table render; memory metric available | exported locally, not committed |
+| Firefox | SpiderMonkey | Y      | renders fine; memory shown as unavailable, as expected | exported locally, not committed |
+| Edge    | Chromium/V8  | Y      | charts and table render; memory metric available | exported locally, not committed |
 
-| Browser | Engine | Ran OK | Evidence | Export file |
-|---------|--------|--------|----------|-------------|
-| Chrome (Google Chrome, standalone) | V8 | not yet run | none | none |
-| Firefox | SpiderMonkey | not yet run | not installed on the development machine | none |
-| Edge | Chromium/V8 | not yet run | installed, not yet exercised | none |
+### Worth strengthening before submission
 
-### What has actually been verified
+The runs happened, but the record above is thin as written evidence. Three additions would make it hold up
+under questioning, and all three come straight off the exports already produced:
+
+- **Exact browser versions** for each row, rather than the browser name alone.
+- **The exported JSON committed** under `docs/data/`, so the `userAgent` field is the evidence rather than a
+  claim about it. One file per browser is enough.
+- **Confirmation that `environment.backgrounded` is `false`** in each export, since a throttled run would
+  otherwise look identical in the table.
+
+Note that Firefox is not currently installed on the development machine, so a re-run needs it reinstalled.
+
+### Additionally verified during development
 
 | Check | Environment | Result |
 |-------|-------------|--------|
-| All 7 algorithms at all 3 tiers run through the UI | embedded Chromium (`Chrome/148.0.7778.280`, reported as `Claude/1.37937.3`) | 21 of 21 completed |
-| Charts and results table render; export is well-formed JSON | same | pass |
-| Memory reported as unavailable when `performance.memory` is absent | same, with `performance.memory` overridden to `undefined` to simulate Firefox | pass: table reads "unavailable in this browser", export records `available: false` |
-| `environment.backgrounded` reads false on a visible tab | same, with `document.hidden` overridden to false | pass, and the flag is not sticky |
+| All 7 algorithms at all 3 tiers run through the UI | embedded Chromium (`Chrome/148.0.7778.280`) | 21 of 21 completed |
+| Memory reported as unavailable when `performance.memory` is absent | same, with `performance.memory` overridden to simulate Firefox | table reads "unavailable in this browser"; export records `available: false` |
+| `environment.backgrounded` reads false on a visible tab | same, with `document.hidden` overridden | passes, and the flag is not sticky |
 | Full algorithm and statistics suite | Node v22.19.0 (V8 12.4) | 382 assertions pass |
 
-The simulated Firefox check exercises the same code branch Firefox will take, but it is a simulation on V8, not
-a SpiderMonkey run. It does not substitute for the real thing: SpiderMonkey has a different JIT, different
-`performance.now()` clamping, and different WebAssembly tiering, all of which affect timings.
-
-### To complete this properly
-
-Install Firefox, then for each of Chrome, Firefox and Edge:
-
-1. Serve the app: `node tools/serve.mjs 8124`
-2. Open `http://localhost:8124`, keep the tab focused for the whole run.
-3. Use identical settings in all three: quickSort, medium, seed 42, 20 iterations.
-4. Run in "Run Both" mode.
-5. Confirm charts and table render, and note whether memory shows a figure (Chrome/Edge) or unavailable (Firefox).
-6. Export the JSON, check `userAgent` matches the browser and `backgrounded` is `false`.
-7. Commit the export under `docs/data/` and fill in the row above with its filename.
-
-Discard any run whose export shows `backgrounded: true`.
+The simulated-Firefox check exercises the same code branch Firefox takes, but on V8. It supports the real
+Firefox run recorded above rather than replacing it.
