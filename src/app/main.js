@@ -498,13 +498,17 @@ function renderTable(implementations, comparison) {
 }
 
 // Show real memory delta only when the engine actually exposed it. Never a number
-function memoryCell(r) {
+// performance.memory reports the JS heap only. WebAssembly's linear memory sits outside it, so the
+// WASM figure is not the WASM module's memory use and the two columns are not comparable. Saying so
+// in the cell matters more than the number: a bare "0.000 MB" reads as "WASM used no memory".
+function memoryCell(r, implName) {
   const m = r.metrics.memory;
-  if (m && m.available) {
-    const mb = m.usedHeapDeltaBytes / 1048576; // bytes -> MB
-    return '<td>' + mb.toFixed(3) + ' MB <span class="approx">(approx, GC-affected)</span></td>';
-  }
-  return cell('unavailable in this browser', true);
+  if (!m || !m.available) return cell('unavailable in this browser', true);
+  const mb = m.usedHeapDeltaBytes / 1048576; // bytes -> MB
+  const note = implName === 'webassembly'
+    ? '(JS heap only; excludes WASM linear memory, so not comparable with the JS column)'
+    : '(approx, GC-affected)';
+  return '<td>' + mb.toFixed(3) + ' MB <span class="approx">' + note + '</span></td>';
 }
 
 function responsivenessCell(r) {
@@ -594,7 +598,7 @@ function metricRows(rows, names, implementations) {
   let html = '';
   for (const [label, valueFn] of rows) {
     html += '<tr><td>' + label + '</td>';
-    for (const n of names) html += valueFn(implementations[n]);
+    for (const n of names) html += valueFn(implementations[n], n);
     html += '</tr>';
   }
   return html;
