@@ -9,7 +9,7 @@ function mulberry32(seed) {
   };
 }
 
-const TIERS = {
+export const TIERS = {
   sort: { small: 1000, medium: 10000, large: 100000 },
   search: { small: 1000, medium: 10000, large: 100000 },
   matrix: { small: 64, medium: 128, large: 256 },

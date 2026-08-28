@@ -85,7 +85,9 @@ Six charts, all drawn from the same run data as the tables so nothing is present
 npm test
 ```
 
-This runs all four suites in order: functional (75), bench (39), stats (21), and parity (85). The parity suite is the important one for this project, it proves the WASM output is identical to the JS output before any timing is trusted.
+This runs all five suites in order: functional (75), bench (39), stats (21), parity (85), and coverage matrix (155), for 375 assertions in total.
+
+Two of them matter most. **Parity** proves the WASM output is identical to the JS output before any timing is trusted. **Coverage matrix** (`tests/matrix.test.js`) drives every one of the seven algorithms at every one of the three tiers, both through the raw functions and through the benchmark engine, using the same algorithm registry the UI imports rather than a parallel copy. It also checks each JS result against an independent oracle (so JS and WASM cannot both be wrong the same way), covers iteration counts from 1 to 47, warm-up counts from 0 to 7, and asserts that invalid configurations throw instead of being silently coerced.
 
 ## Reproduce a benchmark
 

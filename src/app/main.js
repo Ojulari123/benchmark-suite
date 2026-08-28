@@ -1,7 +1,4 @@
-import { quickSort, mergeSort } from '../algorithms/sort.js';
-import { multiply } from '../algorithms/matrix.js';
-import { fibRecursive, fibIterative } from '../algorithms/fibonacci.js';
-import { linearSearch, binarySearch } from '../algorithms/search.js';
+import { ALGORITHMS, js, TIER_NAMES, WARMUP } from '../bench/algorithms.js';
 import { makeTimedRun } from '../wasm/index.js';
 import { generateInput } from '../bench/input.js';
 import { benchmark } from '../bench/runner.js';
@@ -14,31 +11,7 @@ import {
   coefficientOfVariation,
 } from '../bench/stats.js';
 
-const js = {
-  quickSort, mergeSort, multiply, fibRecursive, fibIterative, linearSearch, binarySearch,
-};
-
-const ALGORITHMS = {
-  quickSort:    { label: 'QuickSort',             family: 'sort',      run: (impl, input) => impl.quickSort(input) },
-  mergeSort:    { label: 'MergeSort',             family: 'sort',      run: (impl, input) => impl.mergeSort(input) },
-  matrix:       { label: 'Matrix multiply',       family: 'matrix',    jsSetup: allocMatrixOut, run: (impl, input, out) => impl.multiply(input.a, input.b, out) },
-  fibRecursive: { label: 'Fibonacci (recursive)', family: 'fibonacci', run: (impl, input) => impl.fibRecursive(input) },
-  fibIterative: { label: 'Fibonacci (iterative)', family: 'fibonacci', run: (impl, input) => impl.fibIterative(input) },
-  linearSearch: { label: 'Linear search',         family: 'search',    run: (impl, input) => impl.linearSearch(input.array, input.target) },
-  binarySearch: { label: 'Binary search',         family: 'search',    run: (impl, input) => impl.binarySearch(input.sorted, input.target) },
-};
-
-// Pre-allocate the n×n result once (untimed setup) so the JS matrix timed region, like WASM,
-// times only the multiply-add compute and not the allocation.
-function allocMatrixOut(input) {
-  const n = input.a.length;
-  const out = new Array(n);
-  for (let i = 0; i < n; i++) out[i] = new Array(n);
-  return out;
-}
-
 const IMPL_LABEL = { javascript: 'JavaScript', webassembly: 'WebAssembly' };
-const WARMUP = 3;
 
 const el = {
   algorithm: document.getElementById('algorithm'),
@@ -53,9 +26,11 @@ const el = {
   export: document.getElementById('export'),
   status: document.getElementById('status'),
   tableArea: document.getElementById('table-area'),
-  repeatSection: document.getElementById('repeat-section'),
+  repeatBody: document.getElementById('repeat-body'),
+  repeatPlaceholder: document.getElementById('repeat-placeholder'),
   repeatArea: document.getElementById('repeat-area'),
-  sweepSection: document.getElementById('sweep-section'),
+  sweepBody: document.getElementById('sweep-body'),
+  sweepPlaceholder: document.getElementById('sweep-placeholder'),
   sweepTableArea: document.getElementById('sweep-table-area'),
   barCanvas: document.getElementById('bar-chart'),
   lineCanvas: document.getElementById('line-chart'),
@@ -243,7 +218,7 @@ function buildRepeatability(runs) {
   return { runs: runs.length, perImpl };
 }
 
-const SWEEP_TIERS = ['small', 'medium', 'large'];
+const SWEEP_TIERS = TIER_NAMES;
 
 // Stress sweep (Part E#4): run the selected algorithm for BOTH JS and WASM across all three tiers
 // and chart mean time vs tier so scaling is visible. Note: fibRecursive at 'large' is slow (naive
@@ -293,7 +268,8 @@ async function runStressSweep() {
 }
 
 function renderSweep(sweep) {
-  el.sweepSection.style.display = '';
+  el.sweepBody.style.display = '';
+  el.sweepPlaceholder.style.display = 'none';
   if (sweepChart) sweepChart.destroy();
 
   const labels = sweep.tiers.map((t) => t.tier);
@@ -342,15 +318,17 @@ function renderSweepSpeedup(sweep) {
           label: 'speedup (JS mean / WASM mean)',
           data: factors,
           backgroundColor: factors.map((f) => (f >= 1 ? '#dd6b20' : '#2b6cb0')),
+          order: 2, // higher order draws first, so the bars sit under the parity line
         },
         {
           type: 'line',
           label: 'parity (1×)',
           data: factors.map(() => 1),
-          borderColor: '#666',
-          borderDash: [5, 5],
-          borderWidth: 1,
+          borderColor: '#1a202c',
+          borderDash: [6, 4],
+          borderWidth: 2,
           pointRadius: 0,
+          order: 1, // drawn last so the line stays readable across the bars
         },
       ],
     },
@@ -547,12 +525,14 @@ function significanceLine(sig) {
 
 function renderRepeatability(rep) {
   if (!rep) {
-    el.repeatSection.style.display = 'none';
+    el.repeatBody.style.display = 'none';
+    el.repeatPlaceholder.style.display = '';
     el.repeatArea.innerHTML = '';
     if (repeatChart) { repeatChart.destroy(); repeatChart = null; }
     return;
   }
-  el.repeatSection.style.display = '';
+  el.repeatBody.style.display = '';
+  el.repeatPlaceholder.style.display = 'none';
   renderRepeatChart(rep);
   let html = '<table><thead><tr><th>Implementation</th><th>Mean of run means</th>' +
     '<th>SD across runs</th><th>CV across runs</th></tr></thead><tbody>';
