@@ -1,0 +1,159 @@
+{
+  "config": {
+    "algorithm": "fibIterative",
+    "label": "Fibonacci (iterative)",
+    "tier": "large",
+    "iterations": 20,
+    "warmup": 3,
+    "seed": 42,
+    "repeat": 1
+  },
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0",
+    "timestamp": "2026-12-08T23:56:42.130Z",
+    "backgrounded": false
+  },
+  "implementations": {
+    "javascript": {
+      "name": "Fibonacci (iterative) (JS)",
+      "iterations": 20,
+      "warmup": 3,
+      "raw": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "stats": {
+        "mean": 0,
+        "std": 0,
+        "cv": null,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "metrics": {
+        "executionTimeMs": {
+          "mean": 0,
+          "std": 0,
+          "cv": null,
+          "median": 0,
+          "min": 0,
+          "max": 0,
+          "unit": "ms"
+        },
+        "memory": {
+          "available": false,
+          "note": "not exposed in this environment"
+        },
+        "cpu": {
+          "available": false,
+          "note": "no browser API; not measured"
+        },
+        "responsiveness": {
+          "approximated": true,
+          "note": "main-thread blocking; measured at the UI layer, not here"
+        }
+      },
+      "meta": {
+        "timestamp": "2026-12-08T23:56:42.130Z",
+        "environment": "browser",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0"
+      },
+      "responsivenessApproxMs": 0
+    },
+    "webassembly": {
+      "name": "Fibonacci (iterative) (WASM)",
+      "iterations": 20,
+      "warmup": 3,
+      "raw": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "stats": {
+        "mean": 0,
+        "std": 0,
+        "cv": null,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "metrics": {
+        "executionTimeMs": {
+          "mean": 0,
+          "std": 0,
+          "cv": null,
+          "median": 0,
+          "min": 0,
+          "max": 0,
+          "unit": "ms"
+        },
+        "memory": {
+          "available": false,
+          "note": "not exposed in this environment"
+        },
+        "cpu": {
+          "available": false,
+          "note": "no browser API; not measured"
+        },
+        "responsiveness": {
+          "approximated": true,
+          "note": "main-thread blocking; measured at the UI layer, not here"
+        }
+      },
+      "meta": {
+        "timestamp": "2026-12-08T23:56:42.130Z",
+        "environment": "browser",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0"
+      },
+      "responsivenessApproxMs": 0
+    }
+  },
+  "comparison": {
+    "speedup": null,
+    "percentDifference": null,
+    "ratio": {
+      "reliable": false,
+      "note": "at least one mean is below the ~5µs timer floor, so the ratio is dominated by measurement overhead; raise the iteration count or use a larger input"
+    },
+    "significance": {
+      "applicable": false,
+      "note": "zero variance in both samples; t-test undefined"
+    }
+  },
+  "repeatability": null
+}

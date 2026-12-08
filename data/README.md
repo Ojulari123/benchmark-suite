@@ -17,6 +17,10 @@ Two kinds of file belong here:
 
 | File | Source | Environment | Use |
 |------|--------|-------------|-----|
+| `chrome/*.json` (7) | Export JSON button | Chrome 159.0.8154.59, Apple M5 | Browser results, all 7 algorithms, large tier, seed 42, 20 iterations |
+| `edge/*.json` (7) | Export JSON button | Edge 158.0.4370.61, Apple M5 | Same configuration as above |
+| `firefox/*.json` (7) | Export JSON button | Firefox 161.0.1, Apple M5 | Same configuration as above; memory recorded as unavailable |
 | `node-sweep-seed42.json` | `tools/sweep.mjs` | Node v22.19.0, V8 12.4, Apple M5 | Unthrottled reference numbers for all 7 algorithms at all 3 tiers, seed 42, 20 iterations |
 
-Still needed: one browser export each from Chrome, Firefox and Edge, to firm up the `CROSS-BROWSER.md` log.
+Every browser export records `environment.backgrounded: false`. A summary table of the speedups is in
+`CROSS-BROWSER.md`.

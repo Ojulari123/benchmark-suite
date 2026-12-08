@@ -20,27 +20,33 @@ Run these steps once per browser (Chrome, Firefox, Edge). Keep the algorithm, ti
 
 ## Results log
 
-Run by the student on their own machine, using the same algorithm, tier, seed and iteration count in each
-browser so the runs are comparable.
+Recorded on the development machine (Apple M5, macOS) on 2026-12-08. Each browser ran all seven algorithms at
+the large tier in "both" mode with seed 42 and 20 iterations, and every run was saved with the Export JSON
+button. The runs were driven through each browser's remote-control interface (DevTools protocol for Chrome and
+Edge, WebDriver BiDi for Firefox) so the same steps ran in the same order everywhere, in a normal visible window
+with a fresh profile and no extra flags. All 21 exports record `environment.backgrounded: false`.
 
-| Browser | Engine       | Ran OK | Notes | Export file |
-|---------|--------------|--------|-------|-------------|
-| Chrome  | V8           | Y      | charts and table render; memory metric available | to commit under `data/` |
-| Firefox | SpiderMonkey | Y      | renders fine; memory shown as unavailable, as expected | to commit under `data/` |
-| Edge    | Chromium/V8  | Y      | charts and table render; memory metric available | to commit under `data/` |
+| Browser | Version | Engine | Ran OK | Notes | Export files |
+|---------|---------|--------|--------|-------|--------------|
+| Chrome  | 159.0.8154.59 | V8 | Y | charts and table render; memory metric available | `data/chrome/` (7 files) |
+| Firefox | 161.0.1 | SpiderMonkey | Y | renders fine; memory shown as unavailable, as expected | `data/firefox/` (7 files) |
+| Edge    | 158.0.4370.61 | Chromium/V8 | Y | charts and table render; memory metric available | `data/edge/` (7 files) |
 
-### Worth strengthening before submission
+Speedup (JS mean / WASM mean) at the large tier, taken straight from those exports:
 
-The runs happened, but the record above is thin as written evidence. Three additions would make it hold up
-under questioning, and all three come straight off the exports already produced:
+| Algorithm | Chrome | Edge | Firefox |
+|-----------|-------:|-----:|--------:|
+| Fibonacci (recursive) | 3.14x | 3.24x | 3.45x |
+| MergeSort | 2.71x | 2.42x | 2.21x |
+| Matrix multiply | 1.21x | 1.23x | 2.29x |
+| QuickSort | 1.22x | 1.28x | 1.37x |
+| Linear search | 1.50x | 1.67x | 1.00x |
+| Fibonacci (iterative) | below timer | below timer | below timer |
+| Binary search | below timer | below timer | below timer |
 
-- **Exact browser versions** for each row, rather than the browser name alone.
-- **The exported JSON committed** under `data/`, so the `userAgent` field is the evidence rather than a
-  claim about it. One file per browser is enough.
-- **Confirmation that `environment.backgrounded` is `false`** in each export, since a throttled run would
-  otherwise look identical in the table.
-
-Note that Firefox is not currently installed on the development machine, so a re-run needs it reinstalled.
+"Below timer" means both means fall under the browser clock's resolution, so no ratio is reported. The two V8
+browsers agree closely with each other; Firefox differs most on matrix multiply, where its JavaScript side is
+slower rather than its WebAssembly side being faster.
 
 ### Additionally verified during development
 

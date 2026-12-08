@@ -1,0 +1,163 @@
+{
+  "config": {
+    "algorithm": "binarySearch",
+    "label": "Binary search",
+    "tier": "large",
+    "iterations": 20,
+    "warmup": 3,
+    "seed": 42,
+    "repeat": 1
+  },
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "timestamp": "2026-12-08T23:54:50.900Z",
+    "backgrounded": false
+  },
+  "implementations": {
+    "javascript": {
+      "name": "Binary search (JS)",
+      "iterations": 20,
+      "warmup": 3,
+      "raw": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "stats": {
+        "mean": 0,
+        "std": 0,
+        "cv": null,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "metrics": {
+        "executionTimeMs": {
+          "mean": 0,
+          "std": 0,
+          "cv": null,
+          "median": 0,
+          "min": 0,
+          "max": 0,
+          "unit": "ms"
+        },
+        "memory": {
+          "available": true,
+          "approximate": true,
+          "usedHeapDeltaBytes": 0,
+          "note": "approximate: performance.memory is coarse and GC-affected"
+        },
+        "cpu": {
+          "available": false,
+          "note": "no browser API; not measured"
+        },
+        "responsiveness": {
+          "approximated": true,
+          "note": "main-thread blocking; measured at the UI layer, not here"
+        }
+      },
+      "meta": {
+        "timestamp": "2026-12-08T23:54:50.897Z",
+        "environment": "browser",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+      },
+      "responsivenessApproxMs": 0
+    },
+    "webassembly": {
+      "name": "Binary search (WASM)",
+      "iterations": 20,
+      "warmup": 3,
+      "raw": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "stats": {
+        "mean": 0,
+        "std": 0,
+        "cv": null,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "metrics": {
+        "executionTimeMs": {
+          "mean": 0,
+          "std": 0,
+          "cv": null,
+          "median": 0,
+          "min": 0,
+          "max": 0,
+          "unit": "ms"
+        },
+        "memory": {
+          "available": true,
+          "approximate": true,
+          "usedHeapDeltaBytes": 0,
+          "note": "approximate: performance.memory is coarse and GC-affected"
+        },
+        "cpu": {
+          "available": false,
+          "note": "no browser API; not measured"
+        },
+        "responsiveness": {
+          "approximated": true,
+          "note": "main-thread blocking; measured at the UI layer, not here"
+        }
+      },
+      "meta": {
+        "timestamp": "2026-12-08T23:54:50.900Z",
+        "environment": "browser",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+      },
+      "responsivenessApproxMs": 0
+    }
+  },
+  "comparison": {
+    "speedup": null,
+    "percentDifference": null,
+    "ratio": {
+      "reliable": false,
+      "note": "at least one mean is below the ~5µs timer floor, so the ratio is dominated by measurement overhead; raise the iteration count or use a larger input"
+    },
+    "significance": {
+      "applicable": false,
+      "note": "zero variance in both samples; t-test undefined"
+    }
+  },
+  "repeatability": null
+}

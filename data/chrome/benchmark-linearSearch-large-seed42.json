@@ -1,0 +1,166 @@
+{
+  "config": {
+    "algorithm": "linearSearch",
+    "label": "Linear search",
+    "tier": "large",
+    "iterations": 20,
+    "warmup": 3,
+    "seed": 42,
+    "repeat": 1
+  },
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "timestamp": "2026-12-08T23:54:49.267Z",
+    "backgrounded": false
+  },
+  "implementations": {
+    "javascript": {
+      "name": "Linear search (JS)",
+      "iterations": 20,
+      "warmup": 3,
+      "raw": [
+        0.09999990463256836,
+        0.10000002384185791,
+        0.10000002384185791,
+        0.10000002384185791,
+        0,
+        0,
+        0,
+        0.10000002384185791,
+        0.09999990463256836,
+        0,
+        0,
+        0,
+        0.10000002384185791,
+        0,
+        0.10000002384185791,
+        0,
+        0,
+        0.10000002384185791,
+        0,
+        0
+      ],
+      "stats": {
+        "mean": 0.0449999988079071,
+        "std": 0.05104177720127006,
+        "cv": 1.134261745631454,
+        "median": 0,
+        "min": 0,
+        "max": 0.10000002384185791
+      },
+      "metrics": {
+        "executionTimeMs": {
+          "mean": 0.0449999988079071,
+          "std": 0.05104177720127006,
+          "cv": 1.134261745631454,
+          "median": 0,
+          "min": 0,
+          "max": 0.10000002384185791,
+          "unit": "ms"
+        },
+        "memory": {
+          "available": true,
+          "approximate": true,
+          "usedHeapDeltaBytes": 0,
+          "note": "approximate: performance.memory is coarse and GC-affected"
+        },
+        "cpu": {
+          "available": false,
+          "note": "no browser API; not measured"
+        },
+        "responsiveness": {
+          "approximated": true,
+          "note": "main-thread blocking; measured at the UI layer, not here"
+        }
+      },
+      "meta": {
+        "timestamp": "2026-12-08T23:54:49.266Z",
+        "environment": "browser",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+      },
+      "responsivenessApproxMs": 0.8999999761581421
+    },
+    "webassembly": {
+      "name": "Linear search (WASM)",
+      "iterations": 20,
+      "warmup": 3,
+      "raw": [
+        0.10000002384185791,
+        0,
+        0.10000002384185791,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.10000002384185791,
+        0.10000002384185791,
+        0,
+        0,
+        0,
+        0.09999990463256836,
+        0,
+        0,
+        0,
+        0,
+        0.10000002384185791,
+        0
+      ],
+      "stats": {
+        "mean": 0.030000001192092896,
+        "std": 0.047016236466426664,
+        "cv": 1.5672078199389785,
+        "median": 0,
+        "min": 0,
+        "max": 0.10000002384185791
+      },
+      "metrics": {
+        "executionTimeMs": {
+          "mean": 0.030000001192092896,
+          "std": 0.047016236466426664,
+          "cv": 1.5672078199389785,
+          "median": 0,
+          "min": 0,
+          "max": 0.10000002384185791,
+          "unit": "ms"
+        },
+        "memory": {
+          "available": true,
+          "approximate": true,
+          "usedHeapDeltaBytes": 0,
+          "note": "approximate: performance.memory is coarse and GC-affected"
+        },
+        "cpu": {
+          "available": false,
+          "note": "no browser API; not measured"
+        },
+        "responsiveness": {
+          "approximated": true,
+          "note": "main-thread blocking; measured at the UI layer, not here"
+        }
+      },
+      "meta": {
+        "timestamp": "2026-12-08T23:54:49.267Z",
+        "environment": "browser",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+      },
+      "responsivenessApproxMs": 0.6000000238418579
+    }
+  },
+  "comparison": {
+    "speedup": 1.4999999006589293,
+    "percentDifference": -33.33332891817434,
+    "ratio": {
+      "reliable": true
+    },
+    "significance": {
+      "applicable": true,
+      "t": 0.9666570876776129,
+      "df": 37.74639656023965,
+      "p": 0.33986850232711296,
+      "significant": false,
+      "note": "Welch's t-test; two-tailed p from the Student-t CDF (regularised incomplete beta), assumes ~normal samples"
+    }
+  },
+  "repeatability": null
+}
