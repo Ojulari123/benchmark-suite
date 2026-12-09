@@ -152,4 +152,14 @@ Matrix uses smaller tiers on purpose because its work grows with the cube of n, 
 
 ## Development complexity and integration overhead
 
-One of the project objectives is to weigh performance against the cost of adding WebAssembly, so here is the honest version. The WASM side needed a C++ toolchain (Emscripten, which I run through Docker to avoid a fragile local install), manual heap marshalling across the JS/WASM boundary for every array-based algorithm, and a parity test gate before I would trust any of its numbers. The JavaScript side was quicker to write, quicker to change, and needed none of that. Against that added cost, the speedups at the large tier were about 3x on recursive Fibonacci in all three browsers, 2.2-2.7x on MergeSort, 1.2-1.4x on QuickSort, and 1.2x on matrix multiply in Chrome and Edge (2.3x in Firefox, mostly because its JavaScript side is slower). Search was comparable or below the clock's resolution. The exports behind these figures are in `data/`, summarised in `CROSS-BROWSER.md`. Whether that trade is worth it depends on how hot the code path is; for a genuinely CPU-bound path it looks worth it, for glue code it would not be.
+One of the project objectives is to weigh performance against the cost of adding WebAssembly, so here is the honest version. The WASM side needed a C++ toolchain (Emscripten, which I run through Docker to avoid a fragile local install), manual heap marshalling across the JS/WASM boundary for every array-based algorithm, and a parity test gate before I would trust any of its numbers. The JavaScript side was quicker to write, quicker to change, and needed none of that. Against that added cost, here is what the browser exports in `data/` show (how many times faster WebAssembly was, seed 42, 20 iterations, Chrome, Edge and Firefox):
+
+- **Recursive Fibonacci:** about 3x at both medium and large, in all three browsers. This is the most consistent result.
+- **MergeSort:** about 2.2x to 3.1x.
+- **Matrix multiply:** about 1.9x to 2.8x at medium, dropping to about 1.2x at large in Chrome and Edge (2.3x in Firefox, where the JavaScript side is slower).
+- **QuickSort:** about 2x to 4.5x at medium, but only 1.2x to 1.4x at large.
+- **Search:** too fast to compare properly. Most runs finish below what the browser clock can measure.
+
+So WebAssembly helps most on heavy, pure computation like recursion, and its lead often narrows at the largest input size. The full table is in `CROSS-BROWSER.md`.
+
+Whether that trade is worth it depends on how hot the code path is; for a genuinely CPU-bound path it looks worth it, for glue code it would not be.

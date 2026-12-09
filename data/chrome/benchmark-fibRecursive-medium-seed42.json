@@ -1,0 +1,166 @@
+{
+  "config": {
+    "algorithm": "fibRecursive",
+    "label": "Fibonacci (recursive)",
+    "tier": "medium",
+    "iterations": 20,
+    "warmup": 3,
+    "seed": 42,
+    "repeat": 1
+  },
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "timestamp": "2026-12-09T00:07:52.197Z",
+    "backgrounded": false
+  },
+  "implementations": {
+    "javascript": {
+      "name": "Fibonacci (recursive) (JS)",
+      "iterations": 20,
+      "warmup": 3,
+      "raw": [
+        3.899999976158142,
+        4.100000023841858,
+        4.200000047683716,
+        4.199999928474426,
+        4,
+        4.200000047683716,
+        4.100000023841858,
+        4.199999928474426,
+        4.200000047683716,
+        4.299999952316284,
+        4.399999976158142,
+        4.400000095367432,
+        4.5,
+        4.5,
+        4.099999904632568,
+        4.5,
+        4.600000023841858,
+        4.600000023841858,
+        4.600000023841858,
+        4.5
+      ],
+      "stats": {
+        "mean": 4.305000001192093,
+        "std": 0.21392326404935297,
+        "cv": 0.04969181509642641,
+        "median": 4.25,
+        "min": 3.899999976158142,
+        "max": 4.600000023841858
+      },
+      "metrics": {
+        "executionTimeMs": {
+          "mean": 4.305000001192093,
+          "std": 0.21392326404935297,
+          "cv": 0.04969181509642641,
+          "median": 4.25,
+          "min": 3.899999976158142,
+          "max": 4.600000023841858,
+          "unit": "ms"
+        },
+        "memory": {
+          "available": true,
+          "approximate": true,
+          "usedHeapDeltaBytes": 908,
+          "note": "approximate: performance.memory is coarse and GC-affected"
+        },
+        "cpu": {
+          "available": false,
+          "note": "no browser API; not measured"
+        },
+        "responsiveness": {
+          "approximated": true,
+          "note": "main-thread blocking; measured at the UI layer, not here"
+        }
+      },
+      "meta": {
+        "timestamp": "2026-12-09T00:07:52.163Z",
+        "environment": "browser",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+      },
+      "responsivenessApproxMs": 86.10000002384186
+    },
+    "webassembly": {
+      "name": "Fibonacci (recursive) (WASM)",
+      "iterations": 20,
+      "warmup": 3,
+      "raw": [
+        1.5,
+        1.600000023841858,
+        1.5,
+        1.600000023841858,
+        1.600000023841858,
+        1.5,
+        1.5,
+        1.5999999046325684,
+        1.4000000953674316,
+        1.399999976158142,
+        1.399999976158142,
+        1.399999976158142,
+        1.399999976158142,
+        1.3000000715255737,
+        1.399999976158142,
+        1.2999999523162842,
+        1.4000000953674316,
+        1.399999976158142,
+        1.2999999523162842,
+        1.399999976158142
+      ],
+      "stats": {
+        "mean": 1.4449999988079072,
+        "std": 0.09986833368238777,
+        "cv": 0.06911303374725047,
+        "median": 1.4000000357627869,
+        "min": 1.2999999523162842,
+        "max": 1.600000023841858
+      },
+      "metrics": {
+        "executionTimeMs": {
+          "mean": 1.4449999988079072,
+          "std": 0.09986833368238777,
+          "cv": 0.06911303374725047,
+          "median": 1.4000000357627869,
+          "min": 1.2999999523162842,
+          "max": 1.600000023841858,
+          "unit": "ms"
+        },
+        "memory": {
+          "available": true,
+          "approximate": true,
+          "usedHeapDeltaBytes": 0,
+          "note": "approximate: performance.memory is coarse and GC-affected"
+        },
+        "cpu": {
+          "available": false,
+          "note": "no browser API; not measured"
+        },
+        "responsiveness": {
+          "approximated": true,
+          "note": "main-thread blocking; measured at the UI layer, not here"
+        }
+      },
+      "meta": {
+        "timestamp": "2026-12-09T00:07:52.197Z",
+        "environment": "browser",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+      },
+      "responsivenessApproxMs": 28.899999976158142
+    }
+  },
+  "comparison": {
+    "speedup": 2.979238757608043,
+    "percentDifference": -66.4343786664861,
+    "ratio": {
+      "reliable": true
+    },
+    "significance": {
+      "applicable": true,
+      "t": 54.176361305765504,
+      "df": 26.906236388095365,
+      "p": 5.214236791072573e-29,
+      "significant": true,
+      "note": "Welch's t-test; two-tailed p from the Student-t CDF (regularised incomplete beta), assumes ~normal samples"
+    }
+  },
+  "repeatability": null
+}

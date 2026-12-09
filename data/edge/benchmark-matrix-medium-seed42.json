@@ -1,0 +1,166 @@
+{
+  "config": {
+    "algorithm": "matrix",
+    "label": "Matrix multiply",
+    "tier": "medium",
+    "iterations": 20,
+    "warmup": 3,
+    "seed": 42,
+    "repeat": 1
+  },
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+    "timestamp": "2026-12-09T00:09:04.956Z",
+    "backgrounded": false
+  },
+  "implementations": {
+    "javascript": {
+      "name": "Matrix multiply (JS)",
+      "iterations": 20,
+      "warmup": 3,
+      "raw": [
+        1.5999999046325684,
+        1.7000000476837158,
+        1.600000023841858,
+        1.5,
+        1.600000023841858,
+        1.5,
+        1.6999999284744263,
+        1.8000000715255737,
+        1.5999999046325684,
+        1.7000000476837158,
+        1.600000023841858,
+        1.6999999284744263,
+        1.600000023841858,
+        1.8000000715255737,
+        1.5999999046325684,
+        1.7000000476837158,
+        1.7999999523162842,
+        1.7000000476837158,
+        1.7999999523162842,
+        1.7000000476837158
+      ],
+      "stats": {
+        "mean": 1.6649999976158143,
+        "std": 0.09333021295264113,
+        "cv": 0.05605418203380463,
+        "median": 1.6999999284744263,
+        "min": 1.5,
+        "max": 1.8000000715255737
+      },
+      "metrics": {
+        "executionTimeMs": {
+          "mean": 1.6649999976158143,
+          "std": 0.09333021295264113,
+          "cv": 0.05605418203380463,
+          "median": 1.6999999284744263,
+          "min": 1.5,
+          "max": 1.8000000715255737,
+          "unit": "ms"
+        },
+        "memory": {
+          "available": true,
+          "approximate": true,
+          "usedHeapDeltaBytes": 0,
+          "note": "approximate: performance.memory is coarse and GC-affected"
+        },
+        "cpu": {
+          "available": false,
+          "note": "no browser API; not measured"
+        },
+        "responsiveness": {
+          "approximated": true,
+          "note": "main-thread blocking; measured at the UI layer, not here"
+        }
+      },
+      "meta": {
+        "timestamp": "2026-12-09T00:09:04.931Z",
+        "environment": "browser",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+      },
+      "responsivenessApproxMs": 33.299999952316284
+    },
+    "webassembly": {
+      "name": "Matrix multiply (WASM)",
+      "iterations": 20,
+      "warmup": 3,
+      "raw": [
+        0.9000000953674316,
+        0.8999999761581421,
+        0.8999999761581421,
+        0.8999999761581421,
+        0.8999999761581421,
+        0.9000000953674316,
+        0.8999999761581421,
+        0.8999999761581421,
+        0.7999999523162842,
+        0.9000000953674316,
+        0.7999999523162842,
+        0.7999999523162842,
+        0.9000000953674316,
+        0.7999999523162842,
+        0.7999999523162842,
+        0.9000000953674316,
+        0.7999999523162842,
+        0.7999999523162842,
+        0.9000000953674316,
+        0.6999999284744263
+      ],
+      "stats": {
+        "mean": 0.8550000011920929,
+        "std": 0.060480574312087074,
+        "cv": 0.07073751371667998,
+        "median": 0.8999999761581421,
+        "min": 0.6999999284744263,
+        "max": 0.9000000953674316
+      },
+      "metrics": {
+        "executionTimeMs": {
+          "mean": 0.8550000011920929,
+          "std": 0.060480574312087074,
+          "cv": 0.07073751371667998,
+          "median": 0.8999999761581421,
+          "min": 0.6999999284744263,
+          "max": 0.9000000953674316,
+          "unit": "ms"
+        },
+        "memory": {
+          "available": true,
+          "approximate": true,
+          "usedHeapDeltaBytes": 344092,
+          "note": "approximate: performance.memory is coarse and GC-affected"
+        },
+        "cpu": {
+          "available": false,
+          "note": "no browser API; not measured"
+        },
+        "responsiveness": {
+          "approximated": true,
+          "note": "main-thread blocking; measured at the UI layer, not here"
+        }
+      },
+      "meta": {
+        "timestamp": "2026-12-09T00:09:04.956Z",
+        "environment": "browser",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+      },
+      "responsivenessApproxMs": 17.100000023841858
+    }
+  },
+  "comparison": {
+    "speedup": 1.9473684155489712,
+    "percentDifference": -48.648648503519254,
+    "ratio": {
+      "reliable": true
+    },
+    "significance": {
+      "applicable": true,
+      "t": 32.57187452037428,
+      "df": 32.56545824512664,
+      "p": 1.9953055234681562e-26,
+      "significant": true,
+      "note": "Welch's t-test; two-tailed p from the Student-t CDF (regularised incomplete beta), assumes ~normal samples"
+    }
+  },
+  "repeatability": null
+}

@@ -1,0 +1,166 @@
+{
+  "config": {
+    "algorithm": "quickSort",
+    "label": "QuickSort",
+    "tier": "medium",
+    "iterations": 20,
+    "warmup": 3,
+    "seed": 42,
+    "repeat": 1
+  },
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+    "timestamp": "2026-12-09T00:09:01.574Z",
+    "backgrounded": false
+  },
+  "implementations": {
+    "javascript": {
+      "name": "QuickSort (JS)",
+      "iterations": 20,
+      "warmup": 3,
+      "raw": [
+        2.100000023841858,
+        0.2999999523162842,
+        0.5,
+        0.6000000238418579,
+        0.3999999761581421,
+        0.5,
+        0.40000009536743164,
+        0.3999999761581421,
+        0.3999999761581421,
+        0.3999999761581421,
+        0.5,
+        0.3999999761581421,
+        0.40000009536743164,
+        0.2999999523162842,
+        0.2999999523162842,
+        0.40000009536743164,
+        0.2999999523162842,
+        0.8999999761581421,
+        0.30000007152557373,
+        0.3999999761581421
+      ],
+      "stats": {
+        "mean": 0.5100000023841857,
+        "std": 0.3985500087559962,
+        "cv": 0.7814706017506375,
+        "median": 0.3999999761581421,
+        "min": 0.2999999523162842,
+        "max": 2.100000023841858
+      },
+      "metrics": {
+        "executionTimeMs": {
+          "mean": 0.5100000023841857,
+          "std": 0.3985500087559962,
+          "cv": 0.7814706017506375,
+          "median": 0.3999999761581421,
+          "min": 0.2999999523162842,
+          "max": 2.100000023841858,
+          "unit": "ms"
+        },
+        "memory": {
+          "available": true,
+          "approximate": true,
+          "usedHeapDeltaBytes": 0,
+          "note": "approximate: performance.memory is coarse and GC-affected"
+        },
+        "cpu": {
+          "available": false,
+          "note": "no browser API; not measured"
+        },
+        "responsiveness": {
+          "approximated": true,
+          "note": "main-thread blocking; measured at the UI layer, not here"
+        }
+      },
+      "meta": {
+        "timestamp": "2026-12-09T00:09:01.559Z",
+        "environment": "browser",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+      },
+      "responsivenessApproxMs": 10.200000047683716
+    },
+    "webassembly": {
+      "name": "QuickSort (WASM)",
+      "iterations": 20,
+      "warmup": 3,
+      "raw": [
+        0.30000007152557373,
+        0.3999999761581421,
+        0.2999999523162842,
+        0.30000007152557373,
+        0.2999999523162842,
+        0.20000004768371582,
+        0.2999999523162842,
+        0.20000004768371582,
+        0.19999992847442627,
+        0.20000004768371582,
+        0.10000002384185791,
+        0.2999999523162842,
+        0.20000004768371582,
+        0.19999992847442627,
+        0.10000002384185791,
+        0.30000007152557373,
+        0.19999992847442627,
+        0.10000002384185791,
+        0.20000004768371582,
+        0.2999999523162842
+      ],
+      "stats": {
+        "mean": 0.23500000238418578,
+        "std": 0.08127275974408192,
+        "cv": 0.3458415273171552,
+        "median": 0.20000004768371582,
+        "min": 0.10000002384185791,
+        "max": 0.3999999761581421
+      },
+      "metrics": {
+        "executionTimeMs": {
+          "mean": 0.23500000238418578,
+          "std": 0.08127275974408192,
+          "cv": 0.3458415273171552,
+          "median": 0.20000004768371582,
+          "min": 0.10000002384185791,
+          "max": 0.3999999761581421,
+          "unit": "ms"
+        },
+        "memory": {
+          "available": true,
+          "approximate": true,
+          "usedHeapDeltaBytes": 0,
+          "note": "approximate: performance.memory is coarse and GC-affected"
+        },
+        "cpu": {
+          "available": false,
+          "note": "no browser API; not measured"
+        },
+        "responsiveness": {
+          "approximated": true,
+          "note": "main-thread blocking; measured at the UI layer, not here"
+        }
+      },
+      "meta": {
+        "timestamp": "2026-12-09T00:09:01.573Z",
+        "environment": "browser",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+      },
+      "responsivenessApproxMs": 4.700000047683716
+    }
+  },
+  "comparison": {
+    "speedup": 2.1702127540850866,
+    "percentDifference": -53.92156837537444,
+    "ratio": {
+      "reliable": true
+    },
+    "significance": {
+      "applicable": true,
+      "t": 3.0235541883560786,
+      "df": 20.57745734785116,
+      "p": 0.006564563853148874,
+      "significant": true,
+      "note": "Welch's t-test; two-tailed p from the Student-t CDF (regularised incomplete beta), assumes ~normal samples"
+    }
+  },
+  "repeatability": null
+}

@@ -1,0 +1,167 @@
+{
+  "config": {
+    "algorithm": "fibIterative",
+    "label": "Fibonacci (iterative)",
+    "tier": "medium",
+    "iterations": 20,
+    "warmup": 3,
+    "seed": 42,
+    "repeat": 1
+  },
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+    "timestamp": "2026-12-09T00:09:08.165Z",
+    "backgrounded": false
+  },
+  "implementations": {
+    "javascript": {
+      "name": "Fibonacci (iterative) (JS)",
+      "iterations": 20,
+      "warmup": 3,
+      "raw": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.10000002384185791,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "stats": {
+        "mean": 0.005000001192092896,
+        "std": 0.02236068510619939,
+        "cv": 4.472135954999578,
+        "median": 0,
+        "min": 0,
+        "max": 0.10000002384185791
+      },
+      "metrics": {
+        "executionTimeMs": {
+          "mean": 0.005000001192092896,
+          "std": 0.02236068510619939,
+          "cv": 4.472135954999578,
+          "median": 0,
+          "min": 0,
+          "max": 0.10000002384185791,
+          "unit": "ms"
+        },
+        "memory": {
+          "available": true,
+          "approximate": true,
+          "usedHeapDeltaBytes": 0,
+          "note": "approximate: performance.memory is coarse and GC-affected"
+        },
+        "cpu": {
+          "available": false,
+          "note": "no browser API; not measured"
+        },
+        "responsiveness": {
+          "approximated": true,
+          "note": "main-thread blocking; measured at the UI layer, not here"
+        }
+      },
+      "meta": {
+        "timestamp": "2026-12-09T00:09:08.165Z",
+        "environment": "browser",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+      },
+      "responsivenessApproxMs": 0.10000002384185791
+    },
+    "webassembly": {
+      "name": "Fibonacci (iterative) (WASM)",
+      "iterations": 20,
+      "warmup": 3,
+      "raw": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "stats": {
+        "mean": 0,
+        "std": 0,
+        "cv": null,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "metrics": {
+        "executionTimeMs": {
+          "mean": 0,
+          "std": 0,
+          "cv": null,
+          "median": 0,
+          "min": 0,
+          "max": 0,
+          "unit": "ms"
+        },
+        "memory": {
+          "available": true,
+          "approximate": true,
+          "usedHeapDeltaBytes": 0,
+          "note": "approximate: performance.memory is coarse and GC-affected"
+        },
+        "cpu": {
+          "available": false,
+          "note": "no browser API; not measured"
+        },
+        "responsiveness": {
+          "approximated": true,
+          "note": "main-thread blocking; measured at the UI layer, not here"
+        }
+      },
+      "meta": {
+        "timestamp": "2026-12-09T00:09:08.165Z",
+        "environment": "browser",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+      },
+      "responsivenessApproxMs": 0
+    }
+  },
+  "comparison": {
+    "speedup": null,
+    "percentDifference": -100,
+    "ratio": {
+      "reliable": false,
+      "note": "at least one mean is below the ~5µs timer floor, so the ratio is dominated by measurement overhead; raise the iteration count or use a larger input"
+    },
+    "significance": {
+      "applicable": true,
+      "t": 1.0000000000000004,
+      "df": 19,
+      "p": 0.3298768009210574,
+      "significant": false,
+      "note": "Welch's t-test; two-tailed p from the Student-t CDF (regularised incomplete beta), assumes ~normal samples"
+    }
+  },
+  "repeatability": null
+}
